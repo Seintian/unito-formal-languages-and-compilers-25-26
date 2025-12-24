@@ -1,0 +1,8 @@
+print(x_1);
+x_1 := _temp;
+while (a_b_c < 10) {
+    _1 := 5; 
+    print(_1);
+}
+print(___); 
+print(5_);

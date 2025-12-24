@@ -1,0 +1,11 @@
+print(10);
+while (x < 10) {
+    x := x + 1;
+}
+conditional [
+    case 1 print(x); break;
+    default print(0);
+]
+do {
+    user
+} while (x <= 5 && y != 0 || z == 1);
