@@ -22,25 +22,32 @@ Example constructs:
 
 The `bexpr` function in `Translator.java` handles these operators using control flow labels to implement short-circuiting.
 
-### Logic Schemes
-**Conjunction (`&&`)**  
-If the first expression is false, jump immediately to the falsy label (`lfalse`), skipping the second expression.
-```
-<bexpr> ::= && 
-            { match(AND); Lnext = newLabel(); } 
-            <bexpr1>(Lnext, lfalse) 
-            { emitLabel(Lnext); } 
-            <bexpr2>(ltrue, lfalse)
+### SDT for Boolean Expressions (`bexpr(ltrue, lfalse)`)
+
+The boolean expression parser takes two inherited labels:
+- `ltrue`: Jump here if the expression evaluates to **true**.
+- `lfalse`: Jump here if the expression evaluates to **false**.
+
+#### Conjunction (`&&`)
+Short-circuit logic: If the first operand is false, jump to `lfalse` immediately. If true, check the second operand.
+```java
+// && <bexpr1> <bexpr2>
+match(AND);
+int lnext = newLabel();
+bexpr(lnext, lfalse); // If first is true, go to check second (lnext)
+emitLabel(lnext);
+bexpr(ltrue, lfalse); // If second is true, whole expr is true
 ```
 
-**Disjunction (`||`)**  
-If the first expression is true, jump immediately to the truthy label (`ltrue`), skipping the second expression.
-```
-<bexpr> ::= || 
-            { match(OR); Lnext = newLabel(); } 
-            <bexpr1>(ltrue, Lnext) 
-            { emitLabel(Lnext); } 
-            <bexpr2>(ltrue, lfalse)
+#### Disjunction (`||`)
+Short-circuit logic: If the first operand is true, jump to `ltrue` immediately. If false, check the second operand.
+```java
+// || <bexpr1> <bexpr2>
+match(OR);
+int lnext = newLabel();
+bexpr(ltrue, lnext); // If first is false, go to check second (lnext)
+emitLabel(lnext);
+bexpr(ltrue, lfalse); // If second is true, whole expr is true
 ```
 
 ## Usage

@@ -43,7 +43,7 @@ The `Parser` class now includes a built-in test runner.
 -   **State Reset:** Between tests, the `Lexer`'s static state (`line`, `advance`) is reset to ensure isolation.
 -   **Test Suite:** When run without arguments, the `main` method automatically executes three scenarios:
     1.  `input.lft`: A valid input file.
-    2.  `bad_input.lft`: Contains syntax errors to verify detailed reporting.
+    2.  `synt_error.lft`: Contains syntax errors to verify detailed reporting.
     3.  `lex_error.lft`: Contains lexical errors to verify character validation.
 
 ## Usage

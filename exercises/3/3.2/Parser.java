@@ -309,9 +309,9 @@ public class Parser {
         } else {
             // Default automated tests
             String[] tests = {
-                    "input.lft",
-                    "bad_input.lft",
-                    "lex_error.lft"
+                "input.lft",
+                "synt_error.lft",
+                "lex_error.lft"
             };
 
             for (String test : tests) {

@@ -36,60 +36,66 @@ The core class extends the recursive descent parser from Exercise 3.1 but adds *
 - `SymbolTable.java`: Manages variable memory addresses.
 - `OpCode.java`: Enum of supported JVM opcodes.
 
-## Syntax-Directed Translation (SDT) Scheme
+### SDT Scheme (with Inherited Attributes)
 
-The translator implements the following SDT scheme, inspired by the Psimple example (Section 4.1 of Project Brief).
+The translator uses inherited attributes (labels) to manage control flow. 
+- `lnext`: The label to jump to when the current statement/block is finished or false.
 
-### Program and Statements
-```
-<prog> ::= { Lnext = newLabel() } <statlist> { emitLabel(Lnext) } EOF
-
-<stat> ::= print [ <exprlist> ] 
-           // each expr in exprlist emits 'invokestatic print'
-
-<stat> ::= ID := <expr> 
-           { emit(istore ID.addr) }
-
-<stat> ::= ID := user 
-           { emit(invokestatic read), emit(istore ID.addr) }
-
-<stat> ::= while ( { Lstart = newLabel(), emitLabel(Lstart) } <bexpr> ) do 
-           { emitLabel(bexpr.true) } 
-           <stat> 
-           { emit(goto Lstart), emitLabel(bexpr.false) }
-
-<stat> ::= conditional [ { Lnext = newLabel() } <caselist> ] default <stat> 
-           { emitLabel(Lnext) }
-
-<stat> ::= { <statlist> }
+#### Program
+```java
+prog() {
+    Lnext_prog = newLabel();
+    statlist(Lnext_prog);
+    emitLabel(Lnext_prog);
+    match(EOF);
+}
 ```
 
-### Conditional Cases
+#### Statements (`stat(lnext)`)
+**While Loop**:
+Note: The loop body receives `Lstart` as its `lnext`, creating a loop-back effect on break/completion.
+```java
+while ( { Lstart = newLabel(); emitLabel(Lstart); } 
+        { Ltrue = newLabel(); } 
+        <bexpr>(Ltrue, lnext) ) 
+do 
+{ emitLabel(Ltrue); }
+<stat>(Lstart) 
+{ emit(goto Lstart); }
 ```
-<caseitem> ::= case ( { Ltrue = newLabel() } <bexpr> ) 
-               do { emitLabel(Ltrue) } <stat> 
-               break { emit(goto conditional.next) }
 
-<caseitem> ::= case ( { Ltrue = newLabel() } <bexpr> ) 
-               do { emitLabel(Ltrue) } <stat> 
-               // Fallthrough: execution continues to next case check (bexpr.false of this case)
+**Conditional**:
+```java
+conditional [ <caselist>(lnext) ] 
+default <stat>(lnext)
 ```
-*Note: `bexpr` generates jumps: `goto Ltrue` if condition met, `goto Lfalse` (next case) otherwise.*
 
-### Expressions
+**Assignments**:
+```java
+ID := <expr> 
+{ emit(istore ID.addr) }
+// No jump generated; falls through to next instruction
 ```
-// Arithmetic (Prefix notation)
-<expr> ::= + <expr1> <expr2> { emit(iadd) }
-<expr> ::= - <expr1> <expr2> { emit(isub) }
-<expr> ::= * <expr1> <expr2> { emit(imul) }
-<expr> ::= / <expr1> <expr2> { emit(idiv) }
 
-// N-ary Operations
-<expr> ::= + [ <exprlist> ] 
-           // emits 'iadd' after each subsequent expression in the list
+#### Case List (`caselist(lnext)`)
+Each case generates a label for the *next* case.
+```java
+case ( { Ltrue = newLabel(); Lnext_case = newLabel(); }
+       <bexpr>(Ltrue, Lnext_case) ) 
+do 
+{ emitLabel(Ltrue); }
+<stat>(lnext)
+{ if (break) emit(goto lnext); }
+{ emitLabel(Lnext_case); }
+// Recurse for next cases
+```
 
-<expr> ::= NUM { emit(ldc NUM.val) }
-<expr> ::= ID { emit(iload ID.addr) }
+#### Expressions (`expr`)
+Expressions use postfix emission.
+```java
++ <expr> <expr> { emit(iadd) }
+NUM { emit(ldc NUM.val) }
+ID { emit(iload ID.addr) }
 ```
 
 
