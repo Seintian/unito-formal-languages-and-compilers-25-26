@@ -1,0 +1,6 @@
+print [ 10 + @ ];
+x := 5 
+print [ 10 20 ];
+while ( x > 10 ) do { print[x] }
+conditional [ case (x == 5) do print[5] ] default
+print[10];
