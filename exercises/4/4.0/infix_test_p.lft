@@ -1,0 +1,12 @@
+// Test Psimple Grammar (Subset)
+// Only constants, print, conditional, blocks supported.
+// Infix notation.
+
+print [ 10 + 20 * 3 ];
+
+conditional ( 10 < 20 ) print [ 1 ];
+
+{
+    print [ 100 ];
+    print [ 200 / 2 ]
+}

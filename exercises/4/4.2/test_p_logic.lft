@@ -1,0 +1,7 @@
+/* Logic Test */
+x := 10;
+conditional [
+    case ( || < x 10 && > x 5 <= x 20 ) do print[100]
+    case ( && > x 0 < x 100 ) do print[200]
+]
+default print[300]
