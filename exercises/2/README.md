@@ -1,58 +1,55 @@
-# Lexer Implementation (Exercises 2.x)
+# Exercise 2: Lexical Analysis
 
-This directory contains the implementation of a Lexer in Java, incrementally developed through Exercises 2.1, 2.2, and 2.3.
+## Overview
+This directory contains the implementation of a **Lexical Analyzer (Lexer)**. The implementation is progressive, adding features in each sub-exercise.
 
-## Structure
-- **2.0/**: Core token definitions (`Token`, `Tag`, `Word`, `NumberTok`). Shared by all exercises.
-- **2.1/**: Basic Lexer implementation.
-- **2.2/**: Extended Lexer with underscore identifiers support.
-- **2.3/**: Extended Lexer with Comment handling support.
+## Components
 
-## Token Definitions (2.0)
-The tokens are defined in `Tag.java` with constant integer values (e.g., `NUM=256`, `ID=257`).
-- **Token Class**: Base class for single-character tokens (e.g., `+`, `-`, `;`).
-- **Word Class**: For keywords (e.g., `print`, `while`) and Identifiers.
-- **NumberTok Class**: For integer literals.
+### Exercise 2.1: Basic Lexer
+**Location**: `2.1/`
+- **File**: `Lexer.java`
+- **Description**: Basic scanner that recognizes:
+  - **Operators**: `+`, `-`, `*`, `/`, `<`, `>`, `<=`, `>=`, `==`, `!=`, `&&`, `||`, `!`.
+  - **Delimiters**: `;`, `,`, `(`, `)`, `{`, `}`, `[`, `]`.
+  - **Keywords**: `print`, `while`, `do`, `conditional`, `case`, `break`, `default`, `user`.
+  - **Identifiers**: Simple alphanumeric strings.
+  - **Numbers**: Integer constants.
 
-## Exercise 2.1: Basic Lexer
-A simple lexical analyzer that recognizes:
-- **Arithmetic/Logic Operators**: `+`, `-`, `*`, `/`, `<`, `>`, `<=`, `>=`, `==`, `<>`, `&&`, `||`, `!`.
-- **Delimiters**: `;`, `,`, `(`, `)`, `{`, `}`, `[`, `]`.
-- **Keywords**: `print`, `while`, `do`, `conditional`, `case`, `break`, `default`, `user`.
-- **Identifiers**: Alphanumeric strings starting with a letter.
-- **Numbers**: Unsigned integers.
+### Exercise 2.2: Enhanced Identifiers
+**Location**: `2.2/`
+- **File**: `Lexer.java` (extends 2.1)
+- **Feature**: Updates identifier recognition to support underscores (`_`).
+- **Logic**: Implements the rule that identifiers cannot consist *only* of underscores.
 
-## Exercise 2.2: Identifiers with Underscores
-Extends the identifier recognition logic to match the DFA from Exercise 1.1.
-- **Rules**:
-    - Identifiers can contain digits, letters, and `_`.
-    - Can start with a letter or `_`.
-    - **Exception**: Strings composed *only* of underscores (e.g., `___`) are invalid.
-    - Cannot start with a digit (handled separately as numbers).
+### Exercise 2.3: Comment Handling
+**Location**: `2.3/`
+- **File**: `Lexer.java` (extends 2.2)
+- **Feature**: Adds support for skipping comments.
+  - **Single-line**: `// ...`
+  - **Multi-line**: `/* ... */`
+  - **Error Handling**: Detects unclosed multi-line comments.
 
-## Exercise 2.3: Comments
-Extends the `lexical_scan` method to handle C-style comments. Comments are ignored and produce no tokens.
-- **Single-line**: `// ...` (Ignored until end of line).
-- **Multi-line**: `/* ... */` (Ignored until closing `*/`).
-- **Edge Cases**:
-    - `*/` appearing outside a comment is treated as two tokens: `MULT` (`*`) and `DIV` (`/`).
-    - Unclosed `/*` at the end of file results in an error: `Error: Unclosed comment`.
+## Project Structure
+Each subfolder contains the necessary support classes:
+- `Tag.java`: Token type constants.
+- `Token.java`: Base token class.
+- `Word.java`: Identifiers and keyowrds.
+- `NumberTok.java`: Numeric tokens.
 
-## Usage/Execution
+## Usage
 
-### Prerequisites
-Compile the shared `2.0` classes first or include them in the classpath.
+1. **Navigate** to the desired version (e.g., `2.3` for the full feature set):
+   ```bash
+   cd 2.3
+   ```
 
-### Running Exercise 2.3 (Most Complete)
-Navigate to `exercises/2/2.3/` and run:
+2. **Compile**:
+   ```bash
+   javac Lexer.java
+   ```
 
-```bash
-# Using Make (if available)
-make
-
-# Manual compilation and run
-javac ../2.0/*.java Lexer.java
-java -cp ".;../2.0" Lexer
-```
-
-The output will display the `Scan: <Tag, Value>` trace for the tokens in `input.lft` or any error messages.
+3. **Run**:
+   Ensure an `input.lft` file is present in the directory.
+   ```bash
+   java Lexer
+   ```

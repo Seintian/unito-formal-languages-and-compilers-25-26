@@ -1,0 +1,1659 @@
+                            Linguaggi Formali e Traduttori:
+                                Esercizi di Laboratorio
+                                   A.A. 2025/2026
+                                       Jeremy Sproston
+                 Dipartimento di Informatica — Università degli Studi di Torino
+        (questo documento contiene anche materiale scritto da Luca Padovani, Viviana Patti e Luigi di Caro)
+
+                                           Versione del 23 dicembre 2025
+
+
+
+1    Implementazione di un DFA in Java
+Lo scopo di questa sezione è presentare l’implementazione di un metodo Java che sia in grado di discriminare
+le stringhe del linguaggio riconosciuto da un automa a stati finiti deterministico (DFA) dato.
+     Il primo automa che prendiamo in considerazione, mostrato in Figura 1, è definito sull’alfabeto {0, 1}
+e riconosce le stringhe in cui compaiono almeno 3 zeri consecutivi.
+
+                                      1                                             0,1
+
+                                               0                0            0
+                         start        q0               q1            q2              q3
+                                                   1
+                                                       1
+
+
+                        Figura 1: DFA che riconosce stringhe con 3 zeri consecutivi.
+
+     Una implementazione Java del DFA di Figura 1 è mostrata in Listing 1. L’automa è implementato nel
+metodo scan che accetta una stringa s e restituisce un valore booleano che indica se la stringa appartiene
+o meno al linguaggio riconosciuto dall’automa. Lo stato dell’automa è rappresentato per mezzo di una
+variabile intera state, mentre la variabile i contiene l’indice del prossimo carattere della stringa s da
+analizzare. Il corpo principale del metodo è un ciclo che, analizzando il contenuto della stringa s un carattere
+alla volta, effettua un cambiamento dello stato dell’automa secondo la sua funzione di transizione. Notare
+che l’implementazione assegna il valore −1 alla variabile state se viene incontrato un simbolo che non
+appartiene al alfabeto {0, 1}. Tale valore non è uno stato valido, ma rappresenta una condizione di errore
+irrecuperabile.
+
+
+
+
+                                                            1
+                    Listing 1: Implementazione Java del DFA di Figura 1.
+public class TreZeri
+{
+    public static boolean scan(String s)
+    {
+        int state = 0;
+        int i = 0;
+        while (state >= 0 && i < s.length()) {
+            final char ch = s.charAt(i++);
+
+            switch (state) {
+            case 0:
+                if (ch == ’0’)
+                     state = 1;
+                else if (ch == ’1’)
+                     state = 0;
+                else
+                     state = -1;
+                break;
+
+            case 1:
+                if (ch == ’0’)
+                     state = 2;
+                else if (ch == ’1’)
+                     state = 0;
+                else
+                     state = -1;
+                break;
+
+            case 2:
+                if (ch == ’0’)
+                     state = 3;
+                else if (ch == ’1’)
+                     state = 0;
+                else
+                     state = -1;
+                break;
+
+            case 3:
+                if (ch == ’0’ || ch == ’1’)
+                     state = 3;
+                else
+                     state = -1;
+                break;
+            }
+        }
+        return state == 3;
+    }
+
+
+    public static void main(String[] args)
+    {
+        System.out.println(scan(args[0]) ? "YES" : "NO");
+    }
+}
+
+
+
+
+                                             2
+    Esercizio 1.1. Definiamo il linguaggio degli identificatori come l’insieme di stringhe sull’alfabeto che
+    contiene le lettere, le cifre numeriche e il simbolo di “underscore” _, che non comincia con un numero
+    e che non può essere composto esclusivamente dal simbolo _. Più precisamente, il linguaggio degli
+    identificatori è generato dall’espressione regolare:
+                                                                                                 ∗
+            a + ... + Z + __(__)∗ (a + ... + Z + 0 + ... + 9)         a + ... + Z + 0 + ... + 9 + __
+
+    (dove a + ... + Z abbrevia l’espressione regolare a + ... + z + A + ... + Z). Esempi di stringhe che
+    appartengono al linguaggio degli identificatori sono “x”, “flag1”, “x2y2”, “x_1”, “lft_lab”,
+    “_temp”, “x_1_y_2”, “x___”, e “__5”. Invece, il linguaggio degli identificatori non contiene le
+    stringhe “5”, “221B”, “123”, “9_to_5”, e “___”.
+        Progettare e implementare un DFA che riconosca il linguaggio degli identificatori, e testare il suo
+    funzionamento su un insieme significativo di esempi.
+        Suggerimento: per questo esercizio, non è richiesta di costruire l’ε-NFA a partire dall’espressione
+    regolare.
+
+
+
+    Esercizio 1.2. Progettare e implementare un DFA con alfabeto {/, *, a} che riconosca il linguaggio
+    dei “commenti” delimitati da /* (all’inizio) e */ (alla fine): l’automa deve accettare le stringhe che
+    contengono almeno 4 caratteri che iniziano con /*, che finiscono con */, e che contengono una sola
+    occorrenza della sequenza */, quella finale (dove l’asterisco della sequenza */ non deve essere in co-
+    mune con quello della sequenza /* all’inizio). Esempi di stringhe che appentengono al linguaggio dei
+    commenti sono “/****/”, “/*a*a*/”, “/*a/**/”, “/**a///a/a**/”, “/**/”, e “/*/*/”.
+    Invece le stringhe “/*/” e “/**/***/” non appartengono al linguaggio dei commenti.
+
+
+2      Analisi lessicale
+Questa sezione riguarda l’implementazione di un analizzatore lessicale per un semplice linguaggio di pro-
+grammazione. Lo scopo di un analizzatore lessicale è di leggere un testo e di ottenere una corrispondente
+sequenza di token, dove un token corrisponde ad un’unità lessicale, come un numero, un identificatore,
+un operatore relazionale, una parola chiave, ecc. Nella sezione successiva, l’analizzatore lessicale sarà poi
+utilizzato per fornire l’input a programmi di analisi sintattica e programma di traduzione.
+     I token del linguaggio sono descritti nel modo illustrato in Tabella 1. La prima colonna contiene le varie
+categorie di token, la seconda presenta descrizioni dei possibili lessemi dei token, mentre la terza colonna
+descrive i nomi dei token, espressi come costanti numeriche.
+     Gli identificatori corrispondono all’espressione regolare:
+
+                    (a + ... + z + A + ... + Z)(a + ... + z + A + ... + Z + 0 + ... + 9)∗
+
+(si noti che utilizziamo una sintassi più semplice rispetto a quella dell’Esercizio 1.1). I numeri corrispondono
+all’espressione regolare (0 + ... + 9)(0 + ... + 9)∗ .
+     L’analizzatore lessicale dovrà ignorare tutti i caratteri riconosciuti come “spazi” (incluse le tabulazioni
+e i ritorni a capo), ma dovrà segnalare la presenza di caratteri illeciti, quali ad esempio # o @.
+     L’output dell’analizzatore lessicale ha la forma ⟨token0 ⟩⟨token1 ⟩ · · · ⟨tokenn ⟩. Ad esempio:
+     • per l’input d := 300 ; l’output è ⟨257, d⟩ ⟨266, :=⟩ ⟨256, 300⟩ ⟨59⟩ ⟨−1⟩;
+     • per l’input print[d*t] l’output è ⟨258, print⟩ ⟨91⟩ ⟨257, d⟩ ⟨42⟩ ⟨257, t⟩ ⟨93⟩ ⟨−1⟩;
+     • per     l’input     conditional (x>y) x :=0 default print[y]                     l’output    è
+       ⟨261, conditional⟩ ⟨40⟩ ⟨257, x⟩ ⟨62⟩ ⟨257, y⟩ ⟨41⟩ ⟨257, x⟩ ⟨266, :=⟩ ⟨256, 0⟩ ⟨264, default⟩
+       ⟨258, print⟩ ⟨91⟩ ⟨257, y⟩ ⟨93⟩ ⟨−1⟩;
+
+
+                                                       3
+                   Token                        Pattern                              Nome
+                   Numeri                       Costante numerica                    256
+                   Identificatore               Lettera seguita da lettere e cifre   257
+                   Print                        print                                258
+                   While                        while                                259
+                   Do                           do                                   260
+                   Conditional                  conditional                          261
+                   Case                         case                                 262
+                   Break                        break                                263
+                   Default                      default                              264
+                   User                         user                                 265
+                   Assegnamento                 :=                                   266
+                   Congiunzione                 &&                                   267
+                   Disgiunzione                 ||                                   268
+                   Minore o uguale a            <=                                   269
+                   Maggiore o uguale a          >=                                   270
+                   Uguale a                     ==                                   271
+                   Minore di                    <                                    60
+                   Maggiore di                  >                                    62
+                   Diverso da                   !=                                   272
+                   Parentesi tonda sinistra     (                                    40
+                   Parentesi tonda destra       )                                    41
+                   Parentesi quadra sinistra    [                                    91
+                   Parentesi quadra destra      ]                                    93
+                   Parentesi graffa sinistra    {                                    123
+                   Parentesi graffa destra      }                                    125
+                   Somma                        +                                    43
+                   Sottrazione                  -                                    45
+                   Moltiplicazione              *                                    42
+                   Divisione                    /                                    47
+                   Punto e virgola              ;                                    59
+                   Virgola                      ,                                    44
+                   EOF                          Fine dell’input                      -1
+
+
+                              Tabella 1: Descrizione dei token del linguaggio
+
+
+    • per l’input while (dog<=printdo) dog := dog+1 l’output è ⟨259, while⟩ ⟨40⟩
+      ⟨257, dog⟩ ⟨269⟩ ⟨257, printdo⟩ ⟨41⟩ ⟨257, dog⟩ ⟨266, :=⟩ ⟨257, dog⟩ ⟨43⟩ ⟨256, 1⟩ ⟨−1⟩.
+    In generale, i token della Tabella 1 hanno un attributo: ad esempio, l’attributo del token ⟨256, 300⟩ è il
+numero 300, mentre l’attributo del token ⟨266, assign⟩ è la stringa assign. Si noti, però, che alcuni token
+della Tabella 1 sono senza attributo: ad esempio, il segno “per” (*) è rappresentato dal token ⟨42⟩, e la
+parentesi tonda destra ()) è rappresentata dal token ⟨41⟩.
+    Nota: l’analizzatore lessicale non è preposto al riconoscimento della struttura dei comandi del linguag-
+gio. Pertanto, l’analizzatore lessicale, quando eseguito in isolamento (e non come parte dell’analisi sintat-
+tica oppure della traduzione), accetterà anche comandi “errati” quali ad esempio:
+    • 5+;)
+    • (34+26( - (2+15-( 27
+    • else 5 == print < end
+Altri errori invece, come simboli non previsti o sequenze illecite (ad esempio nel caso dell’input 17&5,
+oppure dell’input =>), devono essere rilevati.
+
+                                                      4
+Classi di supporto. Per realizzare l’analizzatore lessicale, utilizziamo le seguenti classi. Definiamo una
+classe Tag in Listing 2, utilizzando le costanti intere nella colonna Nome in Tabella 1 per rappresentare
+i nomi dei token. Per i token che corrispondono a un solo carattere si può utilizzare il codice ASCII del
+carattere: ad esempio, il nome in Tabella 1 del segno di somma (+) è 43, il codice ASCII del +.
+
+                                          Listing 2: Classe Tag
+public class Tag {
+    public final static int
+    EOF = -1, NUM = 256, ID = 257,
+    PRINT = 258, WHILE = 259, DO = 260,
+    CONDITIONAL = 261, CASE = 262, BREAK = 263, DEFAULT = 264,
+    USER = 265, ASSIGN = 266, AND = 267, OR = 268,
+    LE = 269, GE = 270, EQ = 271, NE = 272;
+}
+     Definiamo una classe Token per rappresentare i token (Listing 3). Definiamo inoltre le classi Word e
+NumberTok derivata da Token. La classe Word rappresenta i token che corrispondono agli identificatori
+e alle parole chiave (Listing 4). La classe NumberTok rappresenta i token che corrispondono ai numeri.
+
+                                        Listing 3: Classe Token
+public class Token {
+  public final int tag;
+  public Token(int t) { tag = t; }
+  public String toString() {return "<" + tag + ">";}
+  public static final Token
+    assign = new Token(Tag.ASSIGN),
+    and = new Token(Tag.AND),
+    or = new Token(Tag.OR),
+    le = new Token(Tag.LE),
+    ge = new Token(Tag.GE),
+    eq = new Token(Tag.EQ),
+    ne = new Token(Tag.NE),
+    lt = new Token(’<’),
+    gt = new Token(’>’),
+    lpt = new Token(’(’),
+    rpt = new Token(’)’),
+    lpg = new Token(’{’),
+    rpg = new Token(’}’),
+    lpq = new Token(’[’),
+    rpq = new Token(’]’),
+    plus = new Token(’+’),
+    minus = new Token(’-’),
+    mult = new Token(’*’),
+    div = new Token(’/’),
+    comma = new Token(’,’),
+    semicolon = new Token(’;’);
+}
+}
+
+                                         Listing 4: Classe Word
+public class Word extends Token {
+  public String lexeme = "";
+  public Word(int tag, String s) { super(tag); lexeme=s; }
+  public String toString() { return "<" + tag + ", " + lexeme + ">"; }
+  public static final Word
+    t_print = new Word(Tag.PRINT, "print"),
+    t_while = new Word(Tag.WHILE, "while"),
+    t_do = new Word(Tag.DO, "do"),
+
+
+                                                    5
+    t_conditional = new Word(Tag.CONDITIONAL, "conditional"),
+    t_case = new Word(Tag.CASE, "case"),
+    t_break = new Word(Tag.BREAK, "break"),
+    t_default = new Word(Tag.DEFAULT, "default"),
+    t_user = new Word(Tag.USER, "user");
+}
+
+                                     Listing 5: Classe NumberTok
+public class NumberTok extends Token {
+    public int value;
+    public NumberTok(int tag, int v) { super(tag); value=v; }
+    public String toString() { return "<" + tag + ", " + value + ">"; }
+}
+
+
+Classe Lexer.   L’analizzatore lessicale (ispirata al testo [1, Appendice A.3]) è descritta nella classe Lexer
+in Listing 6.
+
+                          Listing 6: Analizzatore lessicale di comandi semplici
+import java.io.*;
+import java.util.*;
+
+public class Lexer {
+    // current line number of input file
+    public static int line = 1;
+
+    // current symbol read from input file
+    private char peek = ’ ’;
+
+    /* determines whether, at the start of the execution of lexical_scan,
+    at least one new symbol should be read from the input */
+    public static boolean advance = true;
+
+    private void readch(BufferedReader br) {
+        try {
+            peek = ( char ) br.read();
+        } catch (IOException exc) {
+            peek = ( char ) -1; // ERROR
+        }
+    }
+
+    public Token lexical_scan(BufferedReader br) {
+        while (peek == ’ ’ || peek == ’\t’ || peek == ’\n’                         || peek == ’\r’
+               || advance) {
+            readch(br);
+            if (peek == ’\n’) line++;
+            if (advance) advance = false;
+        }
+
+         switch (peek) {
+             case ’+’:
+                 advance = true;
+                 return Token.plus;
+             case ’-’:
+                 advance = true;
+                 return Token.minus;
+             case ’*’:
+                 advance = true;
+
+
+                                                    6
+    return Token.mult;
+case ’/’:
+    advance = true;
+    return Token.div;
+case ’;’:
+    advance = true;
+    return Token.semicolon;
+case ’,’:
+    advance = true;
+    return Token.comma;
+case ’(’:
+    advance = true;
+    return Token.lpt;
+case ’)’:
+    advance = true;
+    return Token.rpt;
+case ’{’:
+    advance = true;
+    return Token.lpg;
+case ’}’:
+    advance = true;
+    return Token.rpg;
+case ’[’:
+    advance = true;
+    return Token.lpq;
+case ’]’:
+    advance = true;
+    return Token.rpq;
+case ’<’:
+    readch(br);
+    if (peek == ’=’) {
+    advance = true;
+        return Token.le;
+    } else {
+        return Token.lt;
+    }
+case ’>’:
+    readch(br);
+    if (peek == ’=’) {
+        advance = true;
+        return Token.ge;
+    } else {
+        return Token.gt;
+    }
+case ’=’:
+    readch(br);
+    if (peek == ’=’) {
+        advance = true;
+        return Token.eq;
+    } else {
+        System.err.println("Erroneous character"
+                + " after = : " + peek );
+        return null;
+    }
+case ’!’:
+    readch(br);
+    if (peek == ’=’) {
+        advance = true;
+
+
+
+                          7
+         return Token.ne;
+    } else {
+         System.err.println("Erroneous character"
+                  + " after ! : " + peek );
+         return null;
+    }
+case ’&’:
+    readch(br);
+    if (peek == ’&’) {
+         advance = true;
+         return Token.and;
+    } else {
+         System.err.println("Erroneous character"
+                  + " after & : " + peek );
+         return null;
+    }
+case ’|’:
+    readch(br);
+    if (peek == ’|’) {
+         advance = true;
+         return Token.or;
+    } else {
+         System.err.println("Erroneous character"
+                  + " after | : " + peek );
+         return null;
+    }
+case ’:’:
+    readch(br);
+    if (peek == ’=’) {
+         advance = true;
+         return Token.assign;
+    } else {
+         System.err.println("Erroneous character"
+                  + " after : : " + peek );
+         return null;
+    }
+case (char)-1:
+    return new Token(Tag.EOF);
+default:
+    if (Character.isLetter(peek)) {
+         String s = "";
+         do {
+              s+= peek;
+              readch(br);
+         } while (Character.isDigit(peek) ||
+                  Character.isLetter(peek));
+         switch (s) {
+              case "print":
+                  return Word.t_print;
+              case "while":
+                  return Word.t_while;
+              case "do":
+                  return Word.t_do;
+              case "conditional":
+                  return Word.t_conditional;
+              case "case":
+                  return Word.t_case;
+              case "break":
+
+
+
+                           8
+                                      return Word.t_break;
+                                  case "default":
+                                      return Word.t_default;
+                                  case "user":
+                                      return Word.t_user;
+                                  default:
+                                      return new Word(Tag.ID,s);
+                           }
+                       } else if (Character.isDigit(peek)) {
+                           int v=0;
+                           do {
+                                v = 10*v + Character.digit(peek,10);
+                                readch(br);
+                           } while (Character.isDigit(peek));
+                           return new NumberTok(Tag.NUM, v);
+                       } else {
+                           System.err.println("Erroneous character: " + peek );
+                           return null;
+                       }
+              }
+      }
+
+      public static void main(String[] args) {
+          Lexer lex = new Lexer();
+          String path = "input.lft"; // il percorso del file da leggere
+          try {
+              BufferedReader br = new BufferedReader(new FileReader(path));
+              Token tok;
+              do {
+                   tok = lex.lexical_scan(br);
+                   System.out.println("Scan: " + tok);
+              } while (tok.tag != Tag.EOF);
+              br.close();
+          } catch (IOException e) {e.printStackTrace();}
+      }
+
+}
+
+
+
+    Esercizio 2.1. Assicurarsi di avere capito la struttura e il funzionamento del programma per l’analisi
+    lessicale (cioè le classi Tag, Token, Word, NumberTok e soprattutto Lexer), e testarlo su un
+    insieme significativo di stringhe.
+
+
+
+    Esercizio 2.2. Modificare il metodo lexical_scan per gestire identificatori che corrispondono al
+    linguaggio degli identificatori con underscore come definito nell’Esercizio 1.1.
+        Suggerimento: utilizzare la soluzione dell’Esercizio 1.1 come punto d’inizio.
+
+
+
+    Esercizio 2.3. Estendere il metodo lexical_scan in modo tale che possa trattare la presenza di
+    commenti nel file di input. I commenti possono essere scritti in due modi:
+
+          • commenti delimitati con /* e */;
+          • commenti che iniziano con // e che terminano con un a capo oppure con EOF.
+
+
+
+                                                      9
+    I commenti devono essere ignorati dal programma per l’analisi lessicale; in altre parole, per le parti del-
+    l’input che contengono commenti, non deve essere generato nessun token. Ad esempio, consideriamo
+    l’input seguente.
+
+    /* calcolare la velocita‘ */
+    d := 300; // distanza
+    t := 10; // tempo
+    print[d*t]
+
+    L’output del programma per l’analisi lessicale sarà ⟨257, d⟩ ⟨266⟩ ⟨256, 300⟩ ⟨59⟩ ⟨257, t⟩ ⟨266⟩ ⟨256, 10⟩
+    ⟨59⟩ ⟨258, print⟩ ⟨91⟩ ⟨257, d⟩ ⟨42⟩ ⟨257, t⟩ ⟨93⟩ ⟨−1⟩.
+        Oltre alle coppie di simboli /*, */ e //, un commento può contenere simboli che non fanno parte
+    del pattern di nessun token (ad esempio, /*@#?*/ o /*calcolare la velocita‘*/). Se un
+    commento di forma /* ... */ è aperto ma non chiuso prima della fine del file (si veda ad esempio il
+    caso di input d := 300 /*distanza ) deve essere segnalato un errore. Si noti che ci possono
+    essere più commenti consecutivi non separati da nessun token, ad esempio:
+    d := 300 /*distanza*//*da Torino a Lione*/
+
+    Inoltre la coppia di simboli */, se scritta al di fuori di un commento, deve essere trattata dal lexer come
+    il segno di moltiplicazione seguito dal segno di divisione (ad esempio, per l’input x*/y l’output sarà
+    ⟨257, x⟩ ⟨42⟩ ⟨47⟩ ⟨257, y⟩ ⟨−1⟩). In altre parole, l’idea è che in questo caso la sequenza di simboli
+    */ non verrà interpretata come la chiusura di un commento ma come una sequenza dei due token
+    menzionati.
+         Suggerimento: utilizzare la soluzione dell’Esercizio 1.2 come punto d’inizio.
+
+
+3      Analisi sintattica
+In questa sezione prendiamo in considerazione l’implementazione di programmi per l’analisi sintattica. Nella
+Sezione 3.1 è presentato un esempio completo di analizzatore sintattico a discesa ricorsiva che parsifica
+espressioni aritmetiche. Nella Sezione 3.2 è descritto un esercizio che prevede lo sviluppo di un analizzatore
+sintattico a discesa ricorsiva per una grammatica di un semplice linguaggio di programmazione.
+
+3.1     Esempio: espressioni aritmetiche
+Presentiamo l’implementazione in Java di un analizzatore sintattico a discesa ricorsiva che parsifica espres-
+sioni aritmetiche molto semplici, scritte in notazione infissa, e composte soltanto da numeri non negativi
+(ovvero sequenze di cifre decimali), operatori di somma e sottrazione + e -, operatori di moltiplicazione e
+divisione * e /, simboli di parentesi ( e ). In particolare, l’analizzatore riconosce le espressioni generate
+dalla grammatica
+
+ Gexpr = ({⟨start⟩, ⟨expr ⟩, ⟨exprp⟩, ⟨term⟩, ⟨termp⟩, ⟨fact⟩}, {+, -, *, /, (, ), NUM, EOF}, P, ⟨start⟩),
+
+dove le produzioni di P si trovano nella Figura 2.
+    Si noti che utilizziamo ::= anziché → per indicare una produzione, ad esempio ⟨start⟩ ::= ⟨expr ⟩EOF è
+una produzione con testa ⟨start⟩ e corpo ⟨expr ⟩EOF.
+    Gli insiemi guida delle produzioni della grammatica si trovano nella Tabella 2.
+    Il programma fa uso dell’analizzatore lessicale sviluppato in precedenza. Si noti che l’insieme di token
+corrispondente alla grammatica di questa sezione è un sottoinsieme dell’insieme di token corrispondente
+alle regole lessicali della Sezione 2. Nei casi in cui l’input corrisponde alla grammatica, l’output consiste
+dell’elenco di token dell’input seguito da un messaggio indicando che l’input corrisponde alla grammatica.
+Invece nei casi in cui l’input non corrisponde alla grammatica, l’output del programma consiste di un mes-
+saggio di errore indicando la procedura in esecuzione quando l’errore è stato individuato. In particolare, si
+noti che i messaggi di errori per gli input seguenti sono diversi: )2, 2+(, 5+), 1+2(, 1*+2, 1+2).
+
+
+                                                        10
+                                   ⟨start⟩ ::= ⟨expr ⟩ EOF
+
+                                    ⟨expr ⟩ ::= ⟨term⟩ ⟨exprp⟩
+
+                                  ⟨exprp⟩ ::= + ⟨term⟩ ⟨exprp⟩
+                                            | - ⟨term⟩ ⟨exprp⟩
+                                            | ε
+
+                                   ⟨term⟩ ::= ⟨fact⟩ ⟨termp⟩
+
+                                  ⟨termp⟩ ::= * ⟨fact⟩ ⟨termp⟩
+                                            | / ⟨fact⟩ ⟨termp⟩
+                                            | ε
+
+                                    ⟨fact⟩ ::= ( ⟨expr ⟩ ) | NUM
+
+
+                        Figura 2: Una grammatica per le espressioni aritmetici.
+
+                           Produzione                         Insieme guida
+                           ⟨start⟩ ::= ⟨expr ⟩ EOF            {NUM, (}
+                           ⟨expr ⟩ ::= ⟨term⟩ ⟨exprp⟩         {NUM, (}
+                           ⟨exprp⟩ ::= + ⟨term⟩ ⟨exprp⟩       {+}
+                           ⟨exprp⟩ ::= - ⟨term⟩ ⟨exprp⟩       {-}
+                           ⟨exprp⟩ ::= ε                      {), EOF}
+                           ⟨term⟩ ::= ⟨fact⟩ ⟨termp⟩          {NUM, (}
+                           ⟨termp⟩ ::= * ⟨fact⟩ ⟨termp⟩       {*}
+                           ⟨termp⟩ ::= / ⟨fact⟩ ⟨termp⟩       {/}
+                           ⟨termp⟩ ::= ε                      {+, -, ), EOF}
+                           ⟨fact⟩ ::= NUM                     {NUM}
+                           ⟨fact⟩ ::= ( ⟨expr ⟩ )             {(}
+
+
+      Tabella 2: Gli insiemi guida delle produzioni della grammatica per le espressioni aritmetici.
+
+
+                       Listing 7: Analizzatore sintattico di espressioni semplici
+import java.io.*;
+
+public class Parser {
+  private Lexer lex;
+  private BufferedReader pbr;
+  private Token look;
+
+  public Parser(Lexer l, BufferedReader br) {
+    lex = l;
+    pbr = br;
+    move();
+  }
+
+  void move() {
+    look = lex.lexical_scan(pbr);
+    System.out.println("token = " + look);
+  }
+
+  void error(String s) {
+
+
+                                                   11
+    throw new Error("near line " + lex.line + ": " + s);
+}
+
+void match(int t) {
+  if (look.tag == t) {
+    if (look.tag != Tag.EOF) move();
+  } else error("syntax error");
+}
+
+public void start() {
+  switch(look.tag) {
+    case ’(’:
+    case Tag.NUM:
+      expr();
+      match(Tag.EOF);
+      break;
+    default:
+      error("Error in grammar (start)");
+  }
+}
+
+private void expr() {
+  switch(look.tag) {
+    case ’(’:
+    case Tag.NUM:
+      term();
+      exprp();
+      break;
+    default:
+      error("Error in grammar (expr)");
+  }
+}
+
+private void exprp() {
+  switch(look.tag) {
+    case ’+’:
+      match(’+’);
+      term();
+      exprp();
+      break;
+    case ’-’:
+      match(’-’);
+      term();
+      exprp();
+      break;
+    case ’)’:
+    case Tag.EOF:
+      break;
+    default:
+      error("Error in grammar (exprp)");
+  }
+}
+
+private void term() {
+  switch(look.tag) {
+    case ’(’:
+    case Tag.NUM:
+      fact();
+
+
+
+                                       12
+              termp();
+              break;
+            default:
+              error("Error in grammar (term)");
+        }
+    }
+
+    private void termp() {
+      switch(look.tag) {
+        case ’*’:
+          match(’*’);
+          fact();
+          termp();
+          break;
+        case ’/’:
+          match(’/’);
+          fact();
+          termp();
+          break;
+        case ’+’:
+        case ’-’:
+        case ’)’:
+        case Tag.EOF:
+          break;
+        default:
+          error("Error in grammar (termp)");
+      }
+    }
+
+    private void fact() {
+      switch (look.tag) {
+        case ’(’:
+          match(’(’);
+          expr();
+          match(’)’);
+          break;
+        case Tag.NUM:
+          match(Tag.NUM);
+          break;
+        default:
+          error("Error in grammar (fact)");
+      }
+    }
+
+    public static void main(String[] args) {
+      Lexer lex = new Lexer();
+      String path = "input.lft";
+      try {
+        BufferedReader br = new BufferedReader(new FileReader(path));
+        Parser parser = new Parser(lex, br);
+        parser.start();
+        System.out.println("Input OK");
+        br.close();
+      } catch (IOException e) {e.printStackTrace();}
+    }
+}
+
+
+
+
+                                            13
+3.2   Esercizio: linguaggio di programmazione
+
+ Esercizio 3.1. Le produzioni di una grammatica per un semplice linguaggio di programmazione che
+ chiameremo P si trovano nella Figura 3. Come nella Sezione 3.1, le variabili sono denotate con le
+ parentesi angolari (per esempio, ⟨prog⟩, ⟨statlist⟩, ⟨statlistp⟩, ecc.). I terminali della grammatica
+ corrispondono ai token descritti nella Tabella 1.
+     Si noti che ID corrisponde a un identificatore e NUM corrisponde a una costante numerica. Inoltre, si
+ noti che le espressioni aritmetiche sono scritte in notazione prefissa o polacca, diversamente da quanto
+ accadeva nell’esempio nella Sezione 3.1 dove venivano scritte secondo la notazione infissa (standard).
+ Analogamente le espressioni booleane sono scritte in notazione prefissa, seguendo la convenzione di
+ porre l’operatore relazionale a sinistra delle espressioni.
+     Modificare la grammatica per ottenere una grammatica LL(1) equivalente. Per la grammatica ot-
+ tenuta, calcolare gli insiemi guida delle sue produzione, e scrivere un analizzatore sintattico a discesa
+ ricorsiva.
+
+
+                      ⟨prog⟩ ::= ⟨statlist⟩ EOF
+
+                   ⟨statlist⟩ ::= ⟨stat⟩ ⟨statlistp⟩
+
+                  ⟨statlistp⟩ ::= ; ⟨stat⟩ ⟨statlistp⟩ | ε
+
+                       ⟨stat⟩ ::=     print [ ⟨exprlist⟩ ]
+                                |     ID := ⟨expr ⟩
+                                |     ID := user
+                                |     while ( ⟨bexpr ⟩ ) do ⟨stat⟩
+                                |     conditional [ ⟨caselist⟩ ] default ⟨stat⟩
+                                |     { ⟨statlist⟩ }
+
+                   ⟨caselist⟩ ::=     ⟨caseitem⟩ ⟨caselistp⟩
+
+                  ⟨caselistp⟩ ::=     ⟨caseitem⟩ ⟨caselistp⟩ | ε
+
+                 ⟨caseitem⟩ ::= case ( ⟨bexpr ⟩ ) do ⟨stat⟩ break
+                              | case ( ⟨bexpr ⟩ ) do ⟨stat⟩
+
+                     ⟨bexpr ⟩ ::= ⟨relop⟩ ⟨expr ⟩ ⟨expr ⟩
+
+                      ⟨expr ⟩ ::=     + ⟨expr ⟩ ⟨expr ⟩ | - ⟨expr ⟩ ⟨expr ⟩
+                                |     * ⟨expr ⟩ ⟨expr ⟩ | / ⟨expr ⟩ ⟨expr ⟩
+                                |     +[ ⟨exprlist⟩ ] | *[ ⟨exprlist⟩ ]
+                                |     NUM | ID
+
+                   ⟨exprlist⟩ ::= ⟨expr ⟩ ⟨exprlistp⟩
+
+                 ⟨exprlistp⟩ ::= , ⟨expr ⟩ ⟨exprlistp⟩ | ε
+
+                     ⟨relop⟩ ::= >= | <= | == | > | < | !=
+
+
+                   Figura 3: Una grammatica per il linguaggio di programmazione P.
+
+
+
+
+                                                    14
+4     Generazione del bytecode
+L’obiettivo di quest’ultima parte di laboratorio è di quello di realizzare in Java un traduttore per i programmi
+scritti nel linguaggio di programmazione semplice P, visto nell’Esercizio 3.1. Utilizziamo l’estensione .lft
+per i file dei programmi del linguaggio P. Il traduttore deve generare bytecode [4] eseguibile dalla Java
+Virtual Machine (JVM).
+    Generare bytecode eseguibile direttamente dalla JVM non è un’operazione semplice a causa della com-
+plessità del formato dei file .class (che tra l’altro è un formato binario) [3]. Il bytecode è quindi ge-
+nerato avvalendoci di un linguaggio mnemonico che fa riferimento alle istruzioni della JVM (linguaggio
+assembler [2]) e che successivamente è tradotto nel formato .class dal programma assembler. Il lin-
+guaggio mnemonico utilizzato fa riferimento all’insieme delle istruzioni della JVM [5] e l’assembler effettua
+una traduzione 1-1 delle istruzioni mnemoniche nella corrispondente istruzione (opcode) della JVM. Il pro-
+gramma assembler che utilizzeremo si chiama Jasmin (distribuzione e manuale sono disponibili all’indirizzo
+http://jasmin.sourceforge.net/).
+    La costruzione del file .class a partire dal sorgente scritto nel linguaggio P avviene secondo lo schema
+seguente:
+
+                           compilatore P                               jasmin
+           .lft                                       .j                                    .class
+
+
+Il file sorgente viene tradotto nel linguaggio assembler per la JVM. Questo file (che deve avere l’estensione
+.j) è poi trasformato in un file .class dal programma assembler Jasmin. Nel codice presentato in questa
+sezione, il file generato dal compilatore si chiama Output.j, e il comando java -jar jasmin.jar
+Output.j è utilizzato per trasformarlo nel file Output.class, che può essere eseguito con il comando
+java Output.
+
+4.1    Esempio: il linguaggio Psimple
+Prima di affrontare il problema della realizzazione di un traduttore per il linguaggio P, presentiamo un tra-
+duttore per una variante semplificata di P, chiamata Psimple . Il linguaggio Psimple ha solo due comandi:
+per stampare un valore sul terminale, e un comando condizionale che assomiglia l’if di Java. L’obietti-
+vo della presentazione di un traduttore per Psimple è di evidenziare il percorso “grammatica + significato
+→ SDT → implementazione”, e di fornire alcuni dettagli implementativi che possono essere utilizzati per
+l’implementazione di un traduttore per il linguaggio P.
+    Le produzioni della grammatica di Psimple e gli insiemi guida delle produzioni di Psimple si trovano nella
+Figura 4 e nella Tabella 3 rispettivamente.
+
+Significato delle istruzioni del linguaggio Psimple
+print [ ⟨expr ⟩ ]
+    Stampa sul terminale il valore dell’espressione ⟨expr ⟩. Ad esempio, print[3+5]) stampa sul
+    terminale il valore 8.
+conditional ( ⟨bexpr ⟩ ) do ⟨stat⟩
+    È un comando condizionale che assomiglia al comando if... di Java: se la condizione ⟨bexpr⟩ risul-
+    ta valutata come vera allora ⟨stat⟩ è eseguita, poi si procede all’istruzione successiva all’istruzione
+    conditional; invece se la condizione ⟨bexpr⟩ risulta valutata come falsa si procede direttamente
+    all’istruzione successiva all’istruzione conditional.
+{ ⟨statlist⟩ }
+      Permette di raggruppare una sequenza di istruzioni. Ad esempio, un blocco di istruzioni che stampa
+      sul terminale la somma di 10 e 20 e successivamente stampa sul terminale il valore 5 può essere scritto
+      nella maniera seguente: {print[10+20]; print[5]}.
+
+
+                                                      15
+          ⟨prog⟩ ::= ⟨statlist⟩ EOF
+
+       ⟨statlist⟩ ::= ⟨stat⟩ ⟨statlistp⟩
+
+      ⟨statlistp⟩ ::= ; ⟨stat⟩ ⟨statlistp⟩ | ε
+
+          ⟨stat⟩ ::= print [ ⟨expr ⟩ ]
+                   | conditional ( ⟨bexpr ⟩ ) do ⟨stat⟩
+                   | { ⟨statlist⟩ }
+
+        ⟨bexpr ⟩ ::= ⟨expr ⟩ ⟨relop⟩ ⟨expr ⟩
+
+         ⟨expr ⟩ ::= ⟨term⟩ ⟨exprp⟩
+
+        ⟨exprp⟩ ::= + ⟨term⟩ ⟨exprp⟩
+                  | - ⟨term⟩ ⟨exprp⟩
+                  | ε
+
+         ⟨term⟩ ::= ⟨fact⟩ ⟨termp⟩
+
+        ⟨termp⟩ ::= * ⟨fact⟩ ⟨termp⟩
+                  | / ⟨fact⟩ ⟨termp⟩
+                  | ε
+
+          ⟨fact⟩ ::= ( ⟨expr ⟩ ) | NUM
+
+         ⟨relop⟩ ::= >= | <= | == | > | < | !=
+
+
+Figura 4: Una grammatica per il linguaggio di programmazione Psimple .
+
+
+
+
+                                 16
+Produzione                                            Insieme guida
+⟨prog⟩ ::= ⟨statlist⟩ EOF                             {print, conditional, {}
+⟨statlist⟩ ::= ⟨stat⟩ ⟨statlistp⟩                     {print, conditional, {}
+⟨statlistp⟩ ::= ; ⟨stat⟩ ⟨statlistp⟩                  {;}
+⟨statlistp⟩ ::= ε                                     {EOF, }}
+⟨stat⟩ ::= print [ ⟨expr ⟩ ]                          {print}
+⟨stat⟩ ::= conditional ( ⟨bexpr ⟩ ) do ⟨stat⟩         {conditional}
+⟨stat⟩ ::= { ⟨statlist⟩ }                             {{}
+⟨bexpr ⟩ ::= ⟨expr ⟩ ⟨relop⟩ ⟨expr ⟩                  {NUM, (}
+⟨expr ⟩ ::= ⟨term⟩ ⟨exprp⟩                            {NUM, (}
+⟨exprp⟩ ::= + ⟨term⟩ ⟨exprp⟩                          {+}
+⟨exprp⟩ ::= - ⟨term⟩ ⟨exprp⟩                          {-}
+⟨exprp⟩ ::= ε                                         {], ), >=, <=, ==, >, <, !=}
+⟨term⟩ ::= ⟨fact⟩ ⟨termp⟩                             {NUM, (}
+⟨termp⟩ ::= * ⟨fact⟩ ⟨termp⟩                          {*}
+⟨termp⟩ ::= / ⟨fact⟩ ⟨termp⟩                          {/}
+⟨termp⟩ ::= ε                                         {+, -, ], ), >=, <=, ==, >, <, !=}
+⟨fact⟩ ::= NUM                                        {NUM}
+⟨fact⟩ ::= ( ⟨expr ⟩ )                                {(}
+⟨relop⟩ ::= >=                                        {>=}
+⟨relop⟩ ::= <=                                        {<=}
+⟨relop⟩ ::= ==                                        {==}
+⟨relop⟩ ::= >                                         {>}
+⟨relop⟩ ::= <                                         {<}
+⟨relop⟩ ::= !=                                        {!=}
+
+
+      Tabella 3: Gli insiemi guida delle produzioni della grammatica per Psimple .
+
+
+
+
+                                          17
+SDT per la traduzione dei programmi Psimple
+Uno SDT per tradurre i programmi Psimple nel bytecode JVM può essere trovato in Figura 5.
+
+
+     ⟨prog⟩ ::= { statlist.next = newlabel () } ⟨statlist⟩ { emitlabel (statlist.next) } EOF
+
+  ⟨statlist⟩ ::= { stat.next = newlabel () } ⟨stat⟩
+                 { emitlabel (stat.next), statlistp.next = statlist.next } ⟨statlistp⟩
+
+ ⟨statlistp⟩ ::= ;{ stat.next = newlabel () } ⟨stat⟩
+                 { emitlabel (stat.next), statlistp 1 .next = statlistp.next } ⟨statlistp1 ⟩
+ ⟨statlistp⟩ ::= ε { emit(goto statlistp.next) }
+
+     ⟨stat⟩ ::= print [ ⟨expr ⟩ ] { emit(invokestatic print), emit(goto stat.next) }
+     ⟨stat⟩ ::= conditional ( { bexpr .true = newlabel (), bexpr .false = stat.next } ⟨bexpr ⟩ )
+                do { emitlabel (bexpr .true), stat 1 .next = stat.next } ⟨stat1 ⟩
+     ⟨stat⟩ ::= { { statlist.next = stat.next } ⟨statlist⟩ }
+
+   ⟨bexpr ⟩ ::= ⟨expr ⟩ ⟨relop⟩ ⟨expr ⟩ { emit(relop.val , bexpr .true), emit(goto bexpr .false) }
+
+    ⟨expr ⟩ ::= ⟨term⟩ ⟨exprp⟩
+
+   ⟨exprp⟩ ::= + ⟨term⟩ { emit(iadd) } ⟨exprp⟩
+   ⟨exprp⟩ ::= - ⟨term⟩ { emit(isub) } ⟨exprp⟩
+   ⟨exprp⟩ ::= ε
+
+    ⟨term⟩ ::= ⟨fact⟩ ⟨termp⟩
+
+   ⟨termp⟩ ::= * ⟨fact⟩ { emit(imul) } ⟨termp⟩
+   ⟨termp⟩ ::= / ⟨fact⟩ { emit(idiv) } ⟨termp⟩
+   ⟨termp⟩ ::= ε
+
+     ⟨fact⟩ ::= NUM { emit(ldc NUM.val ) }
+     ⟨fact⟩ ::= ( ⟨expr ⟩ )
+
+    ⟨relop⟩    ::=   >= { emit(relop.val = if_icmpge) }
+    ⟨relop⟩    ::=   <= { emit(relop.val = if_icmple) }
+    ⟨relop⟩    ::=   == { emit(relop.val = if_icmpeq) }
+    ⟨relop⟩    ::=   > { emit(relop.val = if_icmpgt) }
+    ⟨relop⟩    ::=   < { emit(relop.val = if_icmplt) }
+    ⟨relop⟩    ::=   <> { emit(relop.val = if_icmpne) }
+
+
+
+              Figura 5: Uno SDT per la traduzione in bytecode dei programmi scritti in Psimple .
+
+
+Esempi di generazione di bytecode da programmi Psimple
+Seguono alcuni semplici programmi Psimple affiancati dal bytecode JVM corrispondente. Il bytecode JVM
+presentato è quello ottenuto seguendo la traduzione espressa dallo SDT della Figura 5 e implementata nel
+Listing 16.
+
+
+
+
+                                                     18
+    Listing 8: Programma A.lft             Listing 9: Esempio di bytecode di A.lft
+print[3*5];                       ldc 3
+conditional (3<=10)               ldc 5
+        print[10]                 imul
+                                  invokestatic Output/print(I)V
+                                  goto L1
+                                 L1:
+                                  ldc 3
+                                  ldc 10
+                                  if_icmple L3
+                                  goto L2
+                                 L3:
+                                  ldc 10
+                                  invokestatic Output/print(I)V
+                                  goto L2
+                                 L2:
+                                  goto L0
+                                 L0:
+
+
+
+
+   Listing 10: Programma B.lft             Listing 11: Esempio di bytecode di B.lft
+print[3];                         ldc 3
+conditional (3>0)                 invokestatic Output/print(I)V
+        conditional (4>0) {       goto L1
+                print[1];        L1:
+                print[2]          ldc 3
+        };                        ldc 0
+print[10]                         if_icmpgt L3
+                                  goto L2
+                                 L3:
+                                  ldc 4
+                                  ldc 0
+                                  if_icmpgt L4
+                                  goto L2
+                                 L4:
+                                  ldc 1
+                                  invokestatic Output/print(I)V
+                                  goto L5
+                                 L5:
+                                  ldc 2
+                                  invokestatic Output/print(I)V
+                                  goto L6
+                                 L6:
+                                  goto L2
+                                 L2:
+                                  ldc 10
+                                  invokestatic Output/print(I)V
+                                  goto L7
+                                 L7:
+                                  goto L0
+                                 L0:
+
+
+
+
+                                      19
+Classi di supporto
+Per la realizzazione del traduttore per il linguaggio Psimple utilizziamo le seguenti classi.
+    La classe OpCode è una semplice enumerazione dei nomi mnemonici (si veda [5] per un elenco dei nomi,
+ma utilizziamo solo quelli utili per la traduzione del linguaggio P). La classe Instruction è usata per
+rappresentare singole istruzioni del linguaggio mnemonico. Il metodo toJasmin restituisce l’istruzione
+nel formato adeguato per l’assembler Jasmin.
+
+                                     Listing 12: La classe OpCode
+public enum OpCode {
+    ldc, imul, ineg, idiv, iadd,
+    isub, istore, ior, iand, iload,
+    if_icmpeq, if_icmple, if_icmplt, if_icmpne, if_icmpge,
+    if_icmpgt, ifne, GOto, invokestatic, dup, pop, label }
+
+                                 Listing 13: La classe Instruction
+public class Instruction {
+    OpCode opCode;
+    int operand;
+
+     public Instruction(OpCode opCode) {
+         this.opCode = opCode;
+     }
+
+     public Instruction(OpCode opCode, int operand) {
+         this.opCode = opCode;
+         this.operand = operand;
+     }
+
+     public String toJasmin () {
+         String temp="";
+         switch (opCode) {
+             case ldc : temp = " ldc " + operand + "\n"; break;
+             case invokestatic :
+                if( operand == 1)
+                   temp = " invokestatic " + "Output/print(I)V" + "\n";
+                else
+                   temp = " invokestatic " + "Output/read()I" + "\n"; break;
+             case iadd : temp = " iadd " + "\n"; break;
+             case imul : temp = " imul " + "\n"; break;
+             case idiv : temp = " idiv " + "\n"; break;
+             case isub : temp = " isub " + "\n"; break;
+             case ineg : temp = " ineg " + "\n"; break;
+             case istore : temp = " istore " + operand + "\n"; break;
+             case ior : temp = " ior " + "\n"; break;
+             case iand : temp = " iand " + "\n"; break;
+             case iload : temp = " iload " + operand + "\n"; break;
+             case if_icmpeq : temp = " if_icmpeq L" + operand + "\n"; break;
+             case if_icmple : temp = " if_icmple L" + operand + "\n"; break;
+             case if_icmplt : temp = " if_icmplt L" + operand + "\n"; break;
+             case if_icmpne : temp = " if_icmpne L" + operand + "\n"; break;
+             case if_icmpge : temp = " if_icmpge L" + operand + "\n"; break;
+             case if_icmpgt : temp = " if_icmpgt L" + operand + "\n"; break;
+             case ifne : temp = " ifne L" + operand + "\n"; break;
+             case GOto : temp = " goto L" + operand + "\n" ; break;
+             case dup : temp = " dup" + "\n" ; break;
+             case pop : temp = " pop" + "\n" ; break;
+             case label : temp = "L" + operand + ":\n"; break;
+
+
+                                                  20
+         }
+     return temp;
+     }
+}
+     La classe CodeGenerator ha lo scopo di memorizzare in una struttura apposita la lista delle istruzioni
+generate durante la parsificazione (come oggetti di tipo Instruction). I metodi emit e emitLabel
+sono usati per aggiungere istruzioni o etichette di salto nel codice. Le costanti header e footer de-
+finiscono il preambolo e l’epilogo del codice generato dal traduttore per restituire, mediante il metodo
+toJasmin, un file la cui struttura risponde ai requisiti dell’assembler Jasmin. Non è necessario compren-
+dere il codice contenuto nelle stringhe header e footer.
+                                 Listing 14: La classe CodeGenerator
+import java.util.LinkedList;
+import java.io.*;
+
+public class CodeGenerator {
+
+     LinkedList <Instruction> instructions = new LinkedList <Instruction>();
+
+     int label=0;
+
+     public void emit(OpCode opCode) {
+         instructions.add(new Instruction(opCode));
+     }
+
+     public void emit(OpCode opCode , int operand) {
+         instructions.add(new Instruction(opCode, operand));
+     }
+
+     public void emitLabel(int operand) {
+         emit(OpCode.label, operand);
+     }
+
+     public int newLabel() {
+         return label++;
+     }
+
+     public void toJasmin() throws IOException{
+         PrintWriter out = new PrintWriter(new FileWriter("Output.j"));
+         String temp = "";
+         temp = temp + header;
+         while(instructions.size() > 0){
+             Instruction tmp = instructions.remove();
+             temp = temp + tmp.toJasmin();
+         }
+         temp = temp + footer;
+         out.println(temp);
+         out.flush();
+         out.close();
+     }
+
+     private static final String header = ".class public Output \n"
+         + ".super java/lang/Object\n"
+         + "\n"
+         + ".method public <init>()V\n"
+         + " aload_0\n"
+         + " invokenonvirtual java/lang/Object/<init>()V\n"
+         + " return\n"
+
+
+                                                    21
+           + ".end method\n"
+           + "\n"
+           + ".method public static print(I)V\n"
+           + " .limit stack 2\n"
+           + " getstatic java/lang/System/out Ljava/io/PrintStream;\n"
+           + " iload_0 \n"
+           + " invokestatic java/lang/Integer/toString(I)Ljava/lang/String;\n"
+           + " invokevirtual java/io/PrintStream/println(Ljava/lang/String;)V\n"
+           + " return\n"
+           + ".end method\n"
+           + "\n"
+           + ".method public static read()I\n"
+           + " .limit stack 3\n"
+           + " new java/util/Scanner\n"
+           + " dup\n"
+           + " getstatic java/lang/System/in Ljava/io/InputStream;\n"
+           + " invokespecial java/util/Scanner/<init>(Ljava/io/InputStream;)V\n"
+           + " invokevirtual java/util/Scanner/next()Ljava/lang/String;\n"
+           + " invokestatic java/lang/Integer.parseInt(Ljava/lang/String;)I\n"
+           + " ireturn\n"
+           + ".end method\n"
+           + "\n"
+           + ".method public static run()V\n"
+           + " .limit stack 1024\n"
+           + " .limit locals 256\n";
+
+     private static final String footer = " return\n"
+         + ".end method\n"
+         + "\n"
+         + ".method public static main([Ljava/lang/String;)V\n"
+         + " invokestatic Output/run()V\n"
+         + " return\n"
+         + ".end method\n";
+}
+    Per tenere traccia degli identificatori e dei loro indirizzi, occorre predisporre una tabella dei simboli (symbol
+table). L’indirizzo associato a un identificatore può essere utilizzato come argomento dei comandi iload
+oppure istore. Segue una possibile implementazione della classe SymbolTable:
+
+                                      Listing 15: La classe SymbolTable
+public class SymbolTable {
+
+     Map <String, Integer> OffsetMap = new HashMap <String,Integer>();
+
+     public void insert( String s, int address ) {
+             if( !OffsetMap.containsValue(address) )
+                 OffsetMap.put(s,address);
+             else
+                 throw new IllegalArgumentException("Reference to a memory
+                              location already occupied by another variable");
+     }
+
+     public int lookupAddress ( String s ) {
+             if( OffsetMap.containsKey(s) )
+                 return OffsetMap.get(s);
+             else
+                 return -1;
+     }
+}
+
+
+                                                         22
+La classe Simple_translator
+La classe Simple_translator utilizza le classi presentate finora, insieme al lexer sviluppato in Sezione
+2, per realizzare un traduttore di programmi scritti nel linguaggio Psimple .
+                             Listing 16: La classe Simple_translator
+import java.io.*;
+
+public class Simple_translator {
+
+  private Lexer lex;
+  private BufferedReader pbr;
+  private Token look;
+
+  SymbolTable st = new SymbolTable();
+  CodeGenerator code = new CodeGenerator();
+  int count=0;
+
+  public Simple_translator(Lexer l, BufferedReader br) {
+    lex = l;
+    pbr = br;
+    move();
+  }
+
+  void move() {
+    look = lex.lexical_scan(pbr);
+    System.out.println("token = " + look);
+  }
+
+  void error(String s) {
+    throw new Error("near line " + lex.line + ": " + s);
+  }
+
+  void match(int t) {
+    if (look.tag == t) {
+      if (look.tag != Tag.EOF) move();
+    } else
+      error("syntax error with " + look + ", was expecting " + t);
+  }
+
+  public void prog() {
+    switch(look.tag) {
+      case Tag.PRINT:
+      case Tag.WHILE:
+      case ’{’:
+        int lnext_prog = code.newLabel();
+        statlist(lnext_prog);
+        code.emitLabel(lnext_prog);
+        match(Tag.EOF);
+        try {
+           code.toJasmin();
+        }
+        catch(java.io.IOException e) {
+           System.out.println("IO error\n");
+        };
+        break;
+      default:
+        error("Error in grammar (prog) with " + look);
+    }
+
+
+                                                  23
+}
+
+public void statlist(int lnext) {
+  switch(look.tag) {
+    case Tag.PRINT:
+    case Tag.WHILE:
+    case ’{’:
+      int lnext_statlist = code.newLabel();
+      stat(lnext_statlist);
+      code.emitLabel(lnext_statlist);
+      statlistp(lnext);
+      break;
+    default:
+      error("Error in grammar (statlist) with " + look);
+  }
+}
+
+public void statlistp(int lnext) {
+  switch(look.tag) {
+    case ’;’:
+      match(’;’);
+      int lnext_statlist_p = code.newLabel();
+      stat(lnext_statlist_p);
+      code.emitLabel(lnext_statlist_p);
+      statlistp(lnext);
+      break;
+    case ’}’:
+    case Tag.EOF:
+      code.emit(OpCode.GOto,lnext);
+      break;
+    default:
+      error("Error in grammar (statlist_p) with " + look);
+      break;
+  }
+}
+
+public void stat(int lnext) {
+  switch(look.tag) {
+    case Tag.PRINT:
+      match(Tag.PRINT);
+      match(’[’);
+      expr();
+      code.emit(OpCode.invokestatic,1);
+      match(’]’);
+      code.emit(OpCode.GOto,lnext);
+      break;
+    case Tag.CONDITIONAL:
+      match(Tag.CONDITIONAL);
+      match(’(’);
+      int ltrue_cond = code.newLabel();
+      bexpr(ltrue_cond,lnext);
+      match(’)’);
+      code.emitLabel(ltrue_cond);
+      stat(lnext);
+      break;
+    case ’{’:
+      match(’{’);
+      statlist(lnext);
+
+
+
+                                    24
+          match(’}’);
+          break;
+        default:
+          error("Error in grammar (stat) with " + look);
+          break;
+    }
+}
+
+private void expr() {
+  switch(look.tag) {
+    case ’(’:
+    case Tag.NUM:
+    case Tag.ID:
+      term();
+      exprp();
+      break;
+    default:
+      error("Error in grammar (expr) with " + look);
+  }
+}
+
+private void exprp() {
+  switch(look.tag) {
+    case ’+’:
+      match(’+’);
+      term();
+      code.emit(OpCode.iadd);
+      exprp();
+      break;
+    case ’-’:
+      match(’-’);
+      term();
+      code.emit(OpCode.isub);
+      exprp();
+      break;
+    case ’)’:
+    case ’]’:
+    case ’<’:
+    case ’>’:
+    case Tag.LE:
+    case Tag.GE:
+    case Tag.EQ:
+    case Tag.NE:
+      break;
+    default:
+      error("Error in grammar (exprp) with " + look);
+  }
+}
+
+private void term() {
+  switch(look.tag) {
+    case ’(’:
+    case Tag.NUM:
+    case Tag.ID:
+      fact();
+      termp();
+      break;
+    default:
+
+
+
+                                        25
+    error("Error in grammar (term) with " + look);
+    }
+}
+
+private void termp() {
+  switch(look.tag) {
+    case ’*’:
+      match(’*’);
+      fact();
+      code.emit(OpCode.imul);
+      termp();
+      break;
+    case ’/’:
+      match(’/’);
+      fact();
+      code.emit(OpCode.idiv);
+      termp();
+      break;
+    case ’+’:
+    case ’-’:
+    case ’)’:
+    case ’]’:
+    case ’<’:
+    case ’>’:
+    case Tag.LE:
+    case Tag.GE:
+    case Tag.EQ:
+    case Tag.NE:
+      break;
+    default:
+      error("Error in grammar (termp) with " + look);
+  }
+}
+
+private void fact() {
+  switch (look.tag) {
+    case ’(’:
+      match(’(’);
+      expr();
+      match(’)’);
+      break;
+    case Tag.NUM:
+      code.emit(OpCode.ldc,((NumberTok)look).value);
+      match(Tag.NUM);
+      break;
+    default:
+      error("Error in grammar (fact) with " + look);
+  }
+}
+
+private void bexpr(int ltrue, int lfalse) {
+  switch(look.tag) {
+    case ’(’:
+    case Tag.NUM:
+    case Tag.ID:
+      expr();
+      OpCode opcode = relop();
+      expr();
+
+
+
+                                      26
+              code.emit(opcode,ltrue);
+              code.emit(OpCode.GOto,lfalse);
+              break;
+            default:
+              error("Error in grammar (bexpr) with " + look);
+        }
+    }
+
+    private OpCode relop() {
+      OpCode opcode = OpCode.if_icmplt; // initialised only to avoid error
+      switch(look.tag) {
+        case ’<’:
+          match(’<’);
+          opcode = OpCode.if_icmplt;
+          break;
+        case ’>’:
+          match(’>’);
+          opcode = OpCode.if_icmpgt;
+          break;
+        case Tag.LE:
+          match(Tag.LE);
+          opcode = OpCode.if_icmple;
+          break;
+        case Tag.GE:
+          match(Tag.GE);
+          opcode = OpCode.if_icmpge;
+          break;
+        case Tag.EQ:
+          match(Tag.EQ);
+          opcode = OpCode.if_icmpeq;
+          break;
+        case Tag.NE:
+          match(Tag.NE);
+          opcode = OpCode.if_icmpne;
+          break;
+        default:
+          error("Error in grammar (relop) with " + look);
+      }
+      return opcode;
+    }
+
+    public static void main(String[] args) {
+      Lexer lex = new Lexer();
+      String path = "input.lft";
+      try {
+        BufferedReader br = new BufferedReader(new FileReader(path));
+        Simple_translator simple_translator = new Simple_translator(lex, br);
+        simple_translator.prog();
+        System.out.println("Input OK");
+        br.close();
+      } catch (IOException e) {e.printStackTrace();}
+    }
+}
+
+
+4.2         Esercizio: traduttore di programmi P
+In questa sezione, affrontiamo il problema dell’implementazione di un traduttore per il linguaggio P. Si
+ricorda che la grammatica del linguaggio P è definita nella Figura 3.
+
+                                                  27
+Significato delle istruzioni del linguaggio P
+Le espressioni della forma +[⟨exprlist⟩] e *[⟨exprlist⟩] corrispondono alla somma e alla moltiplicazione,
+rispettivamente. dei valori di tutte le espressioni incluse nella lista di espressioni ⟨exprlist⟩. Ad esempio, il
+valore di +[2,3,4] è 9, il valore di *[2,2,2,+[1,1,1]] è 24, e il valore di +[23] è 23.
+print [ ⟨exprlist⟩ ]
+    Stampa sul terminale il valore di tutte le espressioni incluse nella lista di espressioni ⟨exprlist⟩. Ad
+    esempio, print[+ 2 3, 4]) stampa sul terminale il valore 5 seguito dal valore 4.
+ID := ⟨expr ⟩
+     Assegna il valore dell’espressione ⟨expr ⟩ all’identificatore ID. Ad esempio, l’istruzione
+
+                                                x := +[3, 5, y]
+
+      corrisponde all’assegnamento della somma di 3, 5 e del valore dell’identificatore y all’identificatore
+      x.
+ID := user
+     Il comando ID := user permette l’inserimento da tastiera di un numero intero non-negativo, che
+     viene assegnato all’identificatore ID. Ad esempio, il comando a:=user specifica che l’utente del
+     programma deve inserire da tastiera un numero intero non-negativo, che è assegnato all’identificatore
+     a.
+{ ⟨statlist⟩ }
+      Permette di raggruppare una sequenza di istruzioni. Ad esempio, un blocco di istruzioni che legge
+      in input un numero e successivamente stampa sul terminale il numero incrementato di 1 può essere
+      scritto nella maniera seguente: {x := user; print[+ x 1]}.
+while ( ⟨bexpr ⟩ ) do ⟨stat⟩
+    Permette l’esecuzione ciclica di ⟨stat⟩. La condizione per l’esecuzione del ciclo è ⟨bexpr ⟩. Si noti che
+    ⟨stat⟩ può essere una singola istruzione oppure una sequenza di istruzioni racchiusa tra parentesi
+    graffe. Ad esempio, l’istruzione
+
+                           while (> x 0) do { x:= - x 1; print[x] }
+
+      decrementa e stampa sul terminale il valore dell’identificatore x, fino a quando x ha il valore 0.
+conditional [ ⟨caseitem1 ⟩ · · · ⟨caseitemn ⟩] default⟨stat⟩
+    È un comando condizionale. Per ogni i ∈ {1, . . . , n}, ⟨caseitemi ⟩ è della forma
+
+                                            case(⟨bexpri ⟩)do ⟨stati ⟩
+
+      oppure
+                                       case(⟨bexpri ⟩)do ⟨stati ⟩ break .
+      Si noti che ogni ⟨stati ⟩ può essere una singola istruzione oppure una sequenza di istruzioni racchiusa
+      tra parentesi graffe.
+      Dall’elenco di espressioni booleane ⟨bexpr1 ⟩ · · · ⟨bexprn ⟩, se la prima espressione che risulta valuta-
+      ta come vera è ⟨bexprk ⟩ allora ⟨statk ⟩ è eseguito. Se ⟨caseitemi ⟩ finisce con break (è della forma
+      case(⟨bexpri ⟩)do ⟨stati ⟩ break), si esce dall’istruzione conditional e si procede alla prossi-
+      ma istruzione. Invece se ⟨caseitemi ⟩ non finisce con break (è della forma case(⟨bexpri ⟩)do ⟨stati ⟩),
+      si ripete il procedimento appena descritto, questa volta facendo riferimento all’elenco di espressioni
+      booleane ⟨bexprk+1 ⟩ · · · ⟨bexprn ⟩ (cioè se la prima espressione nell’elenco ⟨bexprk+1 ⟩ · · · ⟨bexprn ⟩
+      che risulta valutata come vera è ⟨bexprk′ ⟩ allora ⟨statk′ ⟩ è eseguito, ecc.).
+      Si procede a eseguire ⟨stat⟩, cioè l’istruzione (o il blocco di istruzioni) dopo la parola chiave default
+      nel caso in cui tutte le espressioni booleane nell’elenco ⟨bexpr1 ⟩ · · · ⟨bexprn ⟩ che risultano come vera
+      corrispondono a un ⟨caseitemi ⟩ che non finisce con break.
+
+
+                                                       28
+      Ad esempio, l’istruzione
+
+                         conditional        [ case(> x 0) do print[x] break
+                                              case(> y 0) do print[y]
+                                            ] default print[z]
+
+      stampa sul terminale il valore di x se il valore di x è maggiore di 0 (primo ⟨caseitem⟩), il valore di
+      y poi il valore di z se il valore di x è uguale o inferiore a 0 e quello di y è maggiore di 0 (secondo
+      ⟨caseitem⟩ e ⟨stat⟩ dopo default), e solo il valore di z se i valori di x e y sono uguali o inferiori a
+      0 (⟨stat⟩ dopo default). Invece, l’istruzione
+
+                             conditional         [ case(> x 0) do print[x]
+                                                   case(> y 0) do print[y]
+                                                 ] default print[z]
+
+      stampa sul terminale il valore di x se il valore di x è maggiore di 0 (primo ⟨caseitem⟩), poi il valore di
+      y se il valore di y è maggiore di 0 (secondo ⟨caseitem⟩), poi il valore di z (⟨stat⟩ dopo default)
+      indipendentemente dai valori di x e y. L’istruzione
+
+                         conditional        [ case(> x 0) do print[x] break
+                                              case(> y 0) do print[y] break
+                                            ] default print[z]
+
+      stampa sul terminale il valore di x se il valore di x è maggiore di 0 (primo ⟨caseitem⟩), il valore di y
+      se il valore di x è uguale o inferiore a 0 e quello di y è maggiore di 0 (secondo ⟨caseitem⟩), e il valore
+      di z se i valori di x e y sono uguali o inferiori a 0 (⟨stat⟩ dopo default).
+
+Esercizio obbligatorio
+
+
+  Esercizio 4.1. Si scriva un traduttore per programmi scritti nel linguaggio P (utilizzando uno dei lexer
+  sviluppati per gli esercizi di Sezione 2).
+      Per progettare e implementare il traduttore, è consigliato: (1) scrivere uno SDT per il linguaggio P,
+  inspirandosi dallo SDT per il linguaggio Psimple della Sezione 3 e dalle slide viste a lezione (Sezioni 5.4,
+  5.5, e 5.6), (2) utilizzare il parser implementato per l’Esercizio 3.1 come punto d’inizio per la realizzazio-
+  ne del traduttore, (3) utilizzare le classi di supporto OpCode, Instruction, CodeGenerator e
+  SymbolTable direttamente, cioè senza modifica, e (4) utilizzare l’esempio del traduttore per Psimple
+  della Sezione 4.1 per alcuni dettagli implementativi.
+
+
+Esercizio facoltativo
+
+  Esercizio 4.2. Modificare la grammatica del linguaggio P per permettere l’utilizzo dei connettivi logici
+  && (congiunzione, operatore binario) e || (disgiunzione, operatore binario) in notazione prefissa nelle
+  espressioni booleane. Segue un esempio di un input che corrisponde alla grammatica con connettivi
+  logici:
+  x:=user;
+  conditional [
+           case (|| < x 10 && > x 20 <= x 30) do print[+ x 100]
+           ]
+           default print[x]
+
+  Si scriva uno SDT e si estenda il traduttore con un’implementazione corrispondente. Suggerimento:
+  Come punto di partenza, si può fare riferimento alle slide "5.5 Traduzione di espressioni logiche" della
+  parte teorica del corso, tenendo in considerazione che: (1) le slide presentano una grammatica per
+
+
+
+                                                       29
+ una notazione infissa, invece noi utilizziamo la notazione prefissa, e (2) le produzioni delle slide con i
+ simboli terminali ! (negazione), true e false non sono necessarie e possono essere omesse.
+
+
+Riferimenti bibliografici
+[1] Aho, Alfred V., Lam, Monica S., Sethi, Ravi, and Ullman, Jeffrey D. Compilatori: Principi, tecniche e
+    strumenti. Pearson, 2019.
+[2] Assembly language. http://en.wikipedia.org/wiki/Assembly_language Wikipedia,
+    2025.
+[3] Java class file. http://en.wikipedia.org/wiki/Java_class_file Wikipedia, 2025.
+[4] Java bytecode. http://en.wikipedia.org/wiki/Java_bytecode Wikipedia, 2025.
+[5] Java bytecode instruction listings. http://en.wikipedia.org/wiki/Java_bytecode_
+    instruction_listings Wikipedia, 2025.
+
+
+
+
+                                                    30
+
