@@ -29,3 +29,6 @@ replay_pid*
 # IDE
 .idea/
 .vscode/
+
+# Assignment's artifacts
+COMPOSIZIONE_GRUPPO.txt
