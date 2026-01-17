@@ -1,55 +1,87 @@
-# Formal Languages and Compilers 2025-2026
+# Formal Languages and Compilers - Exercises
 
-This repository contains the laboratory exercises for the **Formal Languages and Compilers** course (University of Turin, 2025-2026). The project progresses from implementing basic Finite Automata to building a complete Syntax-Directed Translator for a custom programming language ("Language P").
+This repository contains exercises for the "Formal Languages and Compilers" course (2025-2026), refactored for modularity and clarity.
 
 ## Project Structure
 
-The repository is organized by exercise number, each building upon the previous ones.
+The project is organized into modular packages under the `exercises` directory:
 
-### [Exercise 1: Finite Automata](exercises/1/README.md)
-Implementation of Deterministic Finite Automata (DFA) in Java.
-- **1.0**: Recognition of strings with three consecutive zeros.
-- **1.1**: Recognition of valid identifiers.
-- **1.2**: Recognition of C-style multi-line comments.
+- **`exercises/common`**: Shared library containing re-usable components.
+  - `lex`: Lexical analysis components (`Lexer`, `Token`, `Tag`, `Word`, `NumberTok`).
+  - `backend`: Code generation components (`CodeGenerator`, `SymbolTable`, `Instruction`, `OpCode`).
+- **`exercises/ex1`**: DFA Implementations (Exercise 1).
+  - `part0`: ThreeZeros (Strings with "000").
+  - `part1`: Identifiers validation.
+  - `part2`: Comment validation.
+- **`exercises/ex2`**: Lexical Analysis (Exercise 2).
+  - Uses the common `Lexer` to tokenize inputs.
+- **`exercises/ex3`**: Syntax Analysis (Exercise 3).
+  - Recursive Descent Parser implementation.
+  - `part1`: Basic Parser.
+  - `part2`: Parser with error recovery.
+- **`exercises/ex4`**: Code Generation (Exercise 4).
+  - Translates source code to **Jasmin Assembly** (`.j`).
+  - `part0`: Simple Translator.
+  - `part1`: Full Translator.
+  - `part2`: Translator with Logic Operators.
 
-### [Exercise 2: Lexical Analysis](exercises/2/README.md)
-Development of a **Lexer** to tokenize source code.
-- **2.1**: Basic token recognition (keywords, operators, delimiters).
-- **2.2**: Enhanced identifier rules (handling underscores).
-- **2.3**: Handling and skipping comments.
-
-### [Exercise 3: Syntax Analysis](exercises/3/README.md)
-Implementation of a **Recursive Descent Parser**.
-- **3.1**: Parser for "Language P" (LL(1) Grammar).
-- **3.2**: **Enhanced Error Handling** (Detailed lexical and syntax error reporting).
-
-### [Exercise 4: Code Generation](exercises/4/README.md)
-A **Syntax-Directed Translator** that compiles "Language P" into **Jasmin Bytecode** (`.j`).
-- **4.0**: Theoretical background and support classes.
-- **4.1**: Core Translator implementation (Expressions, Control Flow).
-- **4.2**: Boolean Logic extensions (`&&`, `||` with short-circuit evaluation).
-- **Output**: Generates `.j` files that can be assembled into standard JVM `.class` files.
-
-## Getting Started
+## How to Run
 
 ### Prerequisites
-- **Java JDK** (8 or higher)
-- **Jasmin Assembler** (usually provided as `jasmin.jar` or similar for Ex 4)
-- **Make** (optional, for using provided Makefiles)
+- Java Development Kit (JDK) installed.
+- `make` (optional, for using Makefiles).
 
-### Usage
-Each exercise directory contains its own `README.md` with specific compilation and execution instructions. generally:
+### Compilation and Execution
+All code is packaged. It is recommended to run commands from the **project root**.
 
-1.  Navigate to the specific exercise directory (e.g., `exercises/4/4.1`).
-2.  Compile the Java files:
-    ```bash
-    javac *.java
-    ```
-    *(Note: Some exercises rely on support classes in parent directories, e.g., `javac -cp ".;../4.0" Translator.java`)*
-3.  Run the main class:
-    ```bash
-    java Translator
-    ```
+#### Using Makefiles
+Navigate to the specific exercise directory and run `make`.
+```sh
+cd exercises/ex2/part1
+make run
+```
 
-## Author
-*Student Implementation for UniTo Formal Languages and Compilers Course.*
+#### Manual Execution
+To compile and run a specific exercise (e.g., Exercise 2 Part 1):
+
+1. **Compile**:
+   ```sh
+   javac -sourcepath . exercises/ex2/part1/Main.java
+   ```
+2. **Run**:
+   ```sh
+   java exercises.ex2.part1.Main [input_file]
+   ```
+
+To run the Translator (Exercise 4):
+```sh
+javac -sourcepath . exercises/ex4/part1/Translator.java
+java exercises.ex4.part1.Translator exercises/ex4/part1/prefix_test.lft
+```
+This will generate an `Output.j` file. You can compile it using Jasmin:
+```sh
+java -jar lib/jasmin.jar Output.j
+java Output
+```
+
+## Documentation
+- [GRAMMAR.md](GRAMMAR.md): Formal definition of the language grammar.
+- Javadoc verification: All public classes are documented.
+
+## Attribution / Code Origin
+This project consists of code provided by the course brief and code implemented by the **students** as part of the exercises.
+
+| Component | Brief Listing | Code Path | Origin |
+| :--- | :--- | :--- | :--- |
+| **DFA: ThreeZeros** | Listing 1 | `exercises/ex1/part0/ThreeZeros.java` | **Provided** |
+| **DFA: Identifiers** | - | `exercises/ex1/part1/Identifiers.java` | **Team Implemented** (Ex 1.1) |
+| **DFA: Comments** | - | `exercises/ex1/part2/Comments.java` | **Team Implemented** (Ex 1.2) |
+| **Lexer Base** | Listings 2-6 | `exercises/common/lex/*.java` | **Provided** |
+| **Lexer Extensions** | - | `exercises/ex2/...` | **Team Implemented** (Ex 2.1-2.3) |
+| **Parser: Arithmetic** | Listing 7 | `exercises/ex3/part0/Parser.java` | **Provided** |
+| **Parser: Lang P** | - | `exercises/ex3/part1/Parser.java` | **Team Implemented** (Ex 3.1) |
+| **Parser: Errors** | - | `exercises/ex3/part2/Parser.java` | **Team Implemented** (Ex 3.2) |
+| **Backend Utils** | Listings 12-15 | `exercises/common/backend/*.java` | **Provided** |
+| **Translator: Psimple**| Listing 16 | `exercises/ex4/part0/Simple_translator.java`| **Provided** |
+| **Translator: Lang P** | - | `exercises/ex4/part1/Translator.java` | **Team Implemented** (Ex 4.1) |
+| **Translator: Logic** | - | `exercises/ex4/part2/Translator.java` | **Team Implemented** (Ex 4.2) |
