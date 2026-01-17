@@ -23,6 +23,10 @@ This directory contains the **Translator** implementation for "Language P". The 
   - **Short-Circuit Evaluation**: Using control flow labels to skip unnecessary evaluations.
   - **Prefix Notation**: `&& <bool1> <bool2>` and `|| <bool1> <bool2>`.
 
+### Implementation Notes
+- **Control Flow**: `while` loops and `conditional` statements utilize local labels (`after_while`, `after_cond`) to ensure execution continues to the immediate next statement upon completion or `break`.
+- **Break Statement**: The `break` command is supported within `conditional` cases to exit the conditional block.
+
 ## Usage Guide
 
 To run the full translator (e.g., from Exercise 4.1):
@@ -36,7 +40,7 @@ To run the full translator (e.g., from Exercise 4.1):
     ```bash
     java -cp ".;../4.0" Translator
     ```
-    *(This typically reads from `test_p.lft` and generates `Output.j`)*
+    *(This typically reads from `prefix_test.lft` and generates `Output.j`)*
 
 3.  **Assemble and Run Output** (Requires Jasmin):
     ```bash

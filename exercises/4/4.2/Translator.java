@@ -90,21 +90,25 @@ public class Translator {
                 code.emitLabel(loop_start);
                 match('(');
                 int true_label = code.newLabel();
-                bexpr(true_label, lnext);
+                int after_while = code.newLabel();
+                bexpr(true_label, after_while);
                 match(')');
                 code.emitLabel(true_label);
                 match(Tag.DO);
                 stat(loop_start); // instruction inside while should loop back
                 code.emit(OpCode.GOto, loop_start);
+                code.emitLabel(after_while);
                 break;
 
             case Tag.CONDITIONAL:
                 match(Tag.CONDITIONAL);
                 match('[');
-                caselist(lnext);
+                int after_cond = code.newLabel();
+                caselist(after_cond);
                 match(']');
                 match(Tag.DEFAULT);
                 stat(lnext);
+                code.emitLabel(after_cond);
                 break;
 
             case '{':
@@ -284,7 +288,9 @@ public class Translator {
 
     public static void main(String[] args) {
         Lexer lex = new Lexer();
-        String path = "test_p_logic.lft"; // Default file
+        String path = "logic_test.lft"; // Default file
+        if (args.length > 0)
+            path = args[0];
         try {
             BufferedReader br = new BufferedReader(new FileReader(path));
             Translator translator = new Translator(lex, br);
