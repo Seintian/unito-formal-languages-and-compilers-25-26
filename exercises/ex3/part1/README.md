@@ -7,6 +7,7 @@ This directory contains the implementation of a recursive descent parser for the
 The parser validates programs written in language **P** against its grammar. It uses a **recursive descent** strategy, which requires the grammar to be **LL(1)**. The original grammar has been transformed to remove left recursion and common prefixes where necessary.
 
 ### Language Highlights
+
 - **Program Structure**: A list of statements terminated by `EOF`.
 - **Statements**: `print`, assignments (`:=`), `while`, `conditional`, and blocks `{ ... }`.
 - **Expressions**: Arithmetic and relational operators use **prefix notation** (e.g., `+ 1 2` instead of `1 + 2`).
@@ -14,6 +15,7 @@ The parser validates programs written in language **P** against its grammar. It 
 ## Grammars
 
 ### 1. Original Grammar (from Project Brief)
+
 This is the grammar as initially defined in the exercise requirements. It is **not LL(1)** due to common prefixes in `stat` and `expr`.
 
 ```text
@@ -41,12 +43,14 @@ This is the grammar as initially defined in the exercise requirements. It is **n
 ```
 
 ### 2. Transformed LL(1) Grammar (Implemented)
+
 To support recursive descent parsing, the grammar was transformed to resolve lookahead conflicts.
 
-#### Key Transformations:
-1.  **`stat`**: The conflict between `ID := <expr>` and `ID := user` is resolved by checking the token after `ID :=`.
-2.  **`expr`**: The conflict between binary operators (e.g., `+`) and list operators (e.g., `+[`) is resolved by factoring out the operator and checking for `[`.
-3.  **`caseitem`**: Common prefix `case ( <bexpr> ) do <stat>` is factored out; the parser checks for an optional `break`.
+#### Key Transformations
+
+1. **`stat`**: The conflict between `ID := <expr>` and `ID := user` is resolved by checking the token after `ID :=`.
+2. **`expr`**: The conflict between binary operators (e.g., `+`) and list operators (e.g., `+[`) is resolved by factoring out the operator and checking for `[`.
+3. **`caseitem`**: Common prefix `case ( <bexpr> ) do <stat>` is factored out; the parser checks for an optional `break`.
 
 ```text
     <prog> ::= <statlist> EOF
@@ -112,5 +116,6 @@ java -cp ".;../3.0" Parser
 ## Testing
 
 The project includes an `input.lft` file for validation.
+
 - **Valid Output**: `Input OK`
 - **Invalid Output**: `Exception in thread "main" java.lang.Error: near line X: syntax error`

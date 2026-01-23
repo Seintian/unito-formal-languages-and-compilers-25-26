@@ -3,6 +3,7 @@
 This document describes the DFA implemented in `ThreeZeros.java` to recognize binary strings containing at least three consecutive zeros.
 
 ## Language Specification
+
 The alphabet $\Sigma = \{ 0, 1 \}$.
 The language consists of strings that contain the substring `000`.
 
@@ -10,12 +11,12 @@ The language consists of strings that contain the substring `000`.
 
 The DFA is defined by $A = (Q, \Sigma, \delta, q_0, F)$ where:
 
-*   **States ($Q$):**
-    *   `0`: Initial State / Sequence of zeros broken.
-    *   `1`: Seen `0`.
-    *   `2`: Seen `00`.
-    *   `3`: Seen `000` (Trapped Accepting State).
-*   **Accepting States ($F$):** `{ 3 }`
+* **States ($Q$):**
+  * `0`: Initial State / Sequence of zeros broken.
+  * `1`: Seen `0`.
+  * `2`: Seen `00`.
+  * `3`: Seen `000` (Trapped Accepting State).
+* **Accepting States ($F$):** `{ 3 }`
 
 ### Transition Table ($\delta$)
 
@@ -54,17 +55,17 @@ stateDiagram-v2
 
 ## Trace Examples
 
-1.  **Input: `101000`**
-    *   `0` --`1`--> `0`
-    *   `0` --`0`--> `1`
-    *   `1` --`1`--> `0` (Reset)
-    *   `0` --`0`--> `1` (Start seq)
-    *   `1` --`0`--> `2`
-    *   `2` --`0`--> `3` (Accept)
+1. **Input: `101000`**
+    * `0` --`1`--> `0`
+    * `0` --`0`--> `1`
+    * `1` --`1`--> `0` (Reset)
+    * `0` --`0`--> `1` (Start seq)
+    * `1` --`0`--> `2`
+    * `2` --`0`--> `3` (Accept)
 
-2.  **Input: `100100`**
-    *   ...
-    *   `1` --`0`--> `2`
-    *   `2` --`1`--> `0` (Reset)
-    *   ...
-    *   Final State `0` or `2` (Not `3`). **Rejected**.
+2. **Input: `100100`**
+    * ...
+    * `1` --`0`--> `2`
+    * `2` --`1`--> `0` (Reset)
+    * ...
+    * Final State `0` or `2` (Not `3`). **Rejected**.

@@ -1,11 +1,13 @@
 # Exercise 4.2: Extensions for Boolean Logic (Language P)
 
 ## Overview
+
 This exercise extends the **Language P Translator** (from Exercise 4.1) to support logical conjunction (`&&`) and disjunction (`||`) operators within boolean expressions.
 
 These operators are implemented using **prefix notation** and **short-circuit evaluation** (similar to Java's `&&` and `||`), meaning the second operand is evaluated only if necessary.
 
 ## Extended Grammar
+
 The grammar for boolean expressions (`<bexpr>`) is extended as follows:
 
 ```
@@ -15,6 +17,7 @@ The grammar for boolean expressions (`<bexpr>`) is extended as follows:
 ```
 
 Example constructs:
+
 - `&& > x 0 < x 10`  (Equivalent to `x > 0 && x < 10`)
 - `|| < x 5 > x 20`  (Equivalent to `x < 5 || x > 20`)
 
@@ -25,11 +28,14 @@ The `bexpr` function in `Translator.java` handles these operators using control 
 ### SDT for Boolean Expressions (`bexpr(ltrue, lfalse)`)
 
 The boolean expression parser takes two inherited labels:
+
 - `ltrue`: Jump here if the expression evaluates to **true**.
 - `lfalse`: Jump here if the expression evaluates to **false**.
 
 #### Conjunction (`&&`)
+
 Short-circuit logic: If the first operand is false, jump to `lfalse` immediately. If true, check the second operand.
+
 ```java
 // && <bexpr1> <bexpr2>
 match(AND);
@@ -40,7 +46,9 @@ bexpr(ltrue, lfalse); // If second is true, whole expr is true
 ```
 
 #### Disjunction (`||`)
+
 Short-circuit logic: If the first operand is true, jump to `ltrue` immediately. If false, check the second operand.
+
 ```java
 // || <bexpr1> <bexpr2>
 match(OR);
@@ -53,20 +61,27 @@ bexpr(ltrue, lfalse); // If second is true, whole expr is true
 ## Usage
 
 ### Compilation
+
 The project relies on support classes from Exercise 4.0.
+
 ```sh
 javac -cp ".;../4.0" Translator.java
 ```
+
 *Or use the provided `Makefile`:* `make run`
 
 ### Execution
+
 Run the logic test file:
+
 ```sh
 java -cp ".;../4.0" Translator
 ```
+
 *(Defaults to reading `test_p_logic.lft`)*
 
 ### Example Input (`test_p_logic.lft`)
+
 ```text
 /* Logic Test */
 x := 10;
@@ -76,7 +91,9 @@ conditional [
 ]
 default print[300]
 ```
+
 ### Example Output (`Output.j`)
+
 ```jasmine
 .class public Output 
 .super java/lang/Object
@@ -156,6 +173,7 @@ L0:
 ```
 
 ### Equivalent Java Code (Decompiled using Jasmine)
+
 ```java
 // Source code is decompiled from a .class file using FernFlower decompiler (from Intellij IDEA).
 import java.util.Scanner;

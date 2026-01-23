@@ -3,8 +3,10 @@
 This document describes the DFA implemented in `Comments.java` to recognize the language of C-style comments with specific constraints.
 
 ## Language Specification
+
 The alphabet $\Sigma = \{ /, *, a \}$.
 The language consists of strings that:
+
 1. Start with `/*`.
 2. End with `*/`.
 3. Contain at least 4 characters.
@@ -14,13 +16,13 @@ The language consists of strings that:
 
 The DFA is defined by $A = (Q, \Sigma, \delta, q_0, F)$ where:
 
-*   **States ($Q$):**
-    *   `0`: Initial State.
-    *   `1`: Saw `/` (Potential start).
-    *   `2`: Comment Body (Inside valid comment).
-    *   `3`: Potential closing (Saw `*` inside body).
-    *   `4`: Closed/Accepted (Saw `*/`).
-*   **Accepting States ($F$):** `{ 4 }`
+* **States ($Q$):**
+  * `0`: Initial State.
+  * `1`: Saw `/` (Potential start).
+  * `2`: Comment Body (Inside valid comment).
+  * `3`: Potential closing (Saw `*` inside body).
+  * `4`: Closed/Accepted (Saw `*/`).
+* **Accepting States ($F$):** `{ 4 }`
 
 > **Note:** Any transition not explicitly leading to a valid state leads to a reject/dead state (implemented as `-1`).
 
@@ -66,25 +68,25 @@ stateDiagram-v2
 
 ## Trace Examples
 
-1.  **Input: `/**/`**
-    *   `0` --`/`--> `1`
-    *   `1` --`*`--> `2`
-    *   `2` --`*`--> `3`
-    *   `3` --`/`--> `4` (Accepted)
+1. **Input: `/**/`**
+    * `0` --`/`--> `1`
+    * `1` --`*`--> `2`
+    * `2` --`*`--> `3`
+    * `3` --`/`--> `4` (Accepted)
 
-2.  **Input: `/*a*/`**
-    *   `0` --`/`--> `1`
-    *   `1` --`*`--> `2`
-    *   `2` --`a`--> `2`
-    *   `2` --`*`--> `3`
-    *   `3` --`/`--> `4` (Accepted)
+2. **Input: `/*a*/`**
+    * `0` --`/`--> `1`
+    * `1` --`*`--> `2`
+    * `2` --`a`--> `2`
+    * `2` --`*`--> `3`
+    * `3` --`/`--> `4` (Accepted)
 
-3.  **Input: `/*/`**
-    *   `0` --`/`--> `1`
-    *   `1` --`*`--> `2`
-    *   `2` --`/`--> `2` (Stuck in Body, String ends)
-    *   Final State `2` ($2 \notin F$). **Rejected**.
+3. **Input: `/*/`**
+    * `0` --`/`--> `1`
+    * `1` --`*`--> `2`
+    * `2` --`/`--> `2` (Stuck in Body, String ends)
+    * Final State `2` ($2 \notin F$). **Rejected**.
 
-4.  **Input: `/**/***/`**
-    *   ... reaches state 4 after first `*/` ...
-    *   `4` --`*`--> `-1` (Rejected because input continues after closing)
+4. **Input: `/**/***/`**
+    * ... reaches state 4 after first `*/` ...
+    * `4` --`*`--> `-1` (Rejected because input continues after closing)

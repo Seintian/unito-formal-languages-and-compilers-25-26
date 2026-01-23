@@ -28,47 +28,60 @@ The project is organized into modular packages under the `exercises` directory:
 ## How to Run
 
 ### Prerequisites
+
 - Java Development Kit (JDK) installed.
 - `make` (optional, for using Makefiles).
 
 ### Compilation and Execution
+
 All code is packaged. It is recommended to run commands from the **project root**.
 
 #### Using Makefiles
+
 Navigate to the specific exercise directory and run `make`.
+
 ```sh
 cd exercises/ex2/part1
 make run
 ```
 
 #### Manual Execution
+
 To compile and run a specific exercise (e.g., Exercise 2 Part 1):
 
 1. **Compile**:
+
    ```sh
    javac -sourcepath . exercises/ex2/part1/Main.java
    ```
+
 2. **Run**:
+
    ```sh
    java exercises.ex2.part1.Main [input_file]
    ```
 
 To run the Translator (Exercise 4):
+
 ```sh
 javac -sourcepath . exercises/ex4/part1/Translator.java
 java exercises.ex4.part1.Translator exercises/ex4/part1/prefix_test.lft
 ```
+
 This will generate an `Output.j` file. You can compile it using Jasmin:
+
 ```sh
 java -jar lib/jasmin.jar Output.j
 java Output
 ```
 
 ## Documentation
+
 - [GRAMMAR.md](GRAMMAR.md): Formal definition of the language grammar.
 - Javadoc verification: All public classes are documented.
 
 ## Attribution / Code Origin
+
 This project consists of code provided by the course brief and code implemented by the **students** as part of the exercises.
 
 | Component | Brief Listing | Code Path | Origin |

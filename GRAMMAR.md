@@ -3,6 +3,7 @@
 This document defines the Context-Free Grammar (CFG) for the language used in Exercises 3 and 4. The language uses a mix of C-like control flow and Prefix (Polish) notation for expressions.
 
 ## Notation
+
 - `<nonterminal>`: Non-terminal symbols
 - `TERMINAL`: Terminal symbols (tokens)
 - `[ ... ]`: Optional elements (or literal brackets where specified)
@@ -13,6 +14,7 @@ This document defines the Context-Free Grammar (CFG) for the language used in Ex
 ## Grammar Rules
 
 ### Program Structure
+
 ```ebnf
 <prog>       ::= <statlist> EOF
 <statlist>   ::= <stat> <statlistp>
@@ -21,6 +23,7 @@ This document defines the Context-Free Grammar (CFG) for the language used in Ex
 ```
 
 ### Statements
+
 ```ebnf
 <stat>       ::= print [ <exprlist> ]
                | ID := <expr>
@@ -31,6 +34,7 @@ This document defines the Context-Free Grammar (CFG) for the language used in Ex
 ```
 
 ### Conditional Cases
+
 ```ebnf
 <caselist>   ::= <caseitem> <caselistp>
 <caselistp>  ::= <caseitem> <caselistp> 
@@ -39,6 +43,7 @@ This document defines the Context-Free Grammar (CFG) for the language used in Ex
 ```
 
 ### Expressions (Prefix Notation)
+
 Expressions are defined in prefix notation to avoid ambiguity without operator precedence rules.
 
 ```ebnf
@@ -53,6 +58,7 @@ Expressions are defined in prefix notation to avoid ambiguity without operator p
 ```
 
 ### Boolean Expressions
+
 Boolean expressions also follow a prefix structure for relational operators.
 
 ```ebnf
@@ -63,6 +69,7 @@ Boolean expressions also follow a prefix structure for relational operators.
 ```
 
 ### Expression Lists
+
 Used for `print` and n-ary operators.
 
 ```ebnf
@@ -72,6 +79,7 @@ Used for `print` and n-ary operators.
 ```
 
 ## Tokens
+
 - `ID`: Identifiers (starts with letter/underscore, alphanumeric)
 - `NUM`: Integer numbers
 - `print`, `while`, `do`, `conditional`, `case`, `default`, `break`, `user`: Keywords
@@ -79,4 +87,3 @@ Used for `print` and n-ary operators.
 - `:=`: Assignment
 - `;`: Statement terminator
 - `(`, `)`, `[`, `]`, `{`, `}`: Delimiters
-```
