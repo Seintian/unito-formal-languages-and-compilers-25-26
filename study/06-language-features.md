@@ -14,12 +14,6 @@ Learning objectives:
 - Explain short-circuit translation for `&&` and `||` and why it requires branching.
 - Identify how `break` inside `case` maps to a `goto` to the end label.
 
-Quick exercises:
-
-1. Implement a program using `+[ ... ]` and trace how each operand is evaluated and combined.  
-2. Create a short-circuit `&&` example where the right-hand side has a side effect; verify generated code avoids the side effect when appropriate.  
-3. Write a `case` containing `break` and inspect emitted labels for correctness.
-
 References and pointers:
 
 - `GRAMMAR.md`, parser files under `ex*/`, backend `CodeGenerator.java`  

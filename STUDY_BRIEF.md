@@ -25,6 +25,4 @@ Suggested next steps:
 2. Work through `study/02-lexical-analysis.md` with `exercises/common/lex/Lexer.java` to log tokens for a sample input.  
 3. Use `study/03-syntax-analysis.md` to link grammar rules in `GRAMMAR.md` to parser methods in `ex3/part*/Parser.java`.
 
-If you want, I can also generate: an index `study/index.md` with a suggested week-by-week schedule, a flashcard set, or annotated code excerpts. Which would you like next?
-
 _File pointers: `GRAMMAR.md`, `exercises/common/lex/*`, `exercises/common/backend/*`_
