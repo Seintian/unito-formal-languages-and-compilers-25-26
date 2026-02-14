@@ -288,6 +288,13 @@ public class Parser {
     }
 
     private void exprlistp() {
+        if (look.tag == ',') {
+            match(',');
+            expr();
+            exprlistp();
+        } else {
+            // epsilon
+        }
     }
 
     private static void runTest(String fileName) {
